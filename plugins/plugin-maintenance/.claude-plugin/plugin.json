@@ -1,6 +1,6 @@
 {
   "name": "plugin-maintenance",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Maintenance utilities for Claude Code plugins, including version bumping for modified plugins.",
   "commands": [
     "./commands/bump-version.md"
