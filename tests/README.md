@@ -53,11 +53,12 @@ Fast structural and trigger validation. No API calls.
 bash tests/local/validate-skills.sh
 ```
 
-Checks 8 categories of rules:
+Checks 9 categories of rules:
 - Skill directory structure and frontmatter validity
 - Description length and content constraints
 - Trigger format (multi-word phrases, top-level key)
-- `allowed-tools` list
+- `allowed-tools` list present
+- Neither `WebSearch` nor `WebFetch` pre-approved in `allowed-tools`, with parser fixtures in `tests/local/fixtures/allowed-tools/` for every accepted syntax, and yq fault injection so a failed yq call fails the check
 - SKILL.md line count (≤300)
 - Scenario YAML schema
 - Trigger coverage (positive and negative entries present)
