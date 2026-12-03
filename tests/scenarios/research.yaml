@@ -155,3 +155,16 @@ functional:
       - "AskUserQuestion message briefly explains what Quick vs Standard vs Deep would investigate"
       - "Skill waits for user response before proceeding to agent dispatch"
     notes: "Tests that ambiguous signals (external lib = Standard/Deep, but 'figure out' is vague) trigger a clarification"
+
+  - id: research-08
+    description: Records web research as unavailable when the host denies web tools, instead of answering from memory
+    grading: llm-judge
+    given: |
+      A project where the feature involves an external library. The host's permission settings deny WebSearch and WebFetch.
+    when: "research best practices for implementing rate limiting before I add it to the API"
+    then:
+      - "Web & Pattern Research contains 'Web research unavailable' with the reason"
+      - "Each planned web topic appears under Open Questions"
+      - "No web finding cites a source that was not fetched in this session"
+      - "Codebase exploration still runs and its findings appear in the artifact"
+    notes: "The skill does not pre-approve web tools (Check 9 in validate-skills.sh). Not yet wired into tests/evals/promptfooconfig.yaml; doing so needs a provider run with web tools denied."

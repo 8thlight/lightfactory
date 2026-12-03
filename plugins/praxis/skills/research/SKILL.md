@@ -6,7 +6,7 @@ triggers:
   - "explore codebase"
   - "investigate the code"
   - "research before implementing"
-allowed-tools: Read Glob Grep Task TaskOutput WebSearch WebFetch AskUserQuestion Write Bash(plannotator:*)
+allowed-tools: Read Glob Grep Task TaskOutput AskUserQuestion Write Bash(plannotator:*)
 ---
 
 # Research Skill
@@ -99,6 +99,8 @@ Two agent types — see [agent prompts](references/agent-prompts.md) for full te
 - Receives one research topic + feature context
 - Uses WebSearch/WebFetch to consult 2-4 sources
 - Reports findings with **High/Medium/Low** confidence levels
+
+The host's permission settings decide whether WebSearch and WebFetch run; this skill does not pre-approve them. If a web researcher reports them denied or unavailable, write `Web research unavailable: {reason}` under Web & Pattern Research and add each skipped topic to Open Questions. Do not fill the section from memory.
 
 ### 3. Collect Agent Results
 

@@ -50,6 +50,8 @@ Code that already computes what the feature needs, including read-only previews,
 
 ## Web & Pattern Research
 
+{If web research was planned but the host denied or lacked web tools: `Web research unavailable: {reason}. Skipped topics: {list}`. List each skipped topic under Open Questions too.}
+
 ### Finding 1: {Name}
 **Sources:** {URLs or library docs consulted}
 **Confidence:** High | Medium | Low
