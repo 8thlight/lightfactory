@@ -1,0 +1,87 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "test-quality",
+  "dimensions": {
+    "T1": {
+      "name": "Acceptance coverage",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java:804 `shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie` reproduces the ticket's collision: line 823 stubs `waitOnThreadState(eq(DEAD), anyLong())` to block until a concurrent `addStreamThread()` returns (line 842), and line 845 asserts the removal then completes. That covers the ticket's core criterion that a removal waiting for DEAD no longer blocks add/replace. KafkaStreamsTest.java:851 `shouldNotRemoveThreadAlreadyShuttingDown` covers the new skip of PENDING_SHUTDOWN threads. Gap: the comment at lines 818-820 states the test thread plays the role of the replacing StreamThread, so no test drives the real `REPLACE_THREAD` handler path (`handleStreamsUncaughtException -> replaceStreamThread -> addStreamThread`) from the ticket's thread dump. The reference covers that with an integration test in AdjustStreamThreadCountTest. No test shows a second concurrent `removeStreamThread` proceeding while the first waits.",
+        "streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java:804-848 `shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie` covers the ticket's deadlock: the remover parks in `waitOnThreadState(DEAD, ...)` (823-831), the test thread calls `addStreamThread()` (842), and the removal then completes (845). KafkaStreamsTest.java:851-870 `shouldNotRemoveThreadAlreadyShuttingDown` covers the new skip of PENDING_SHUTDOWN threads. Gap: the test simulates the REPLACE_THREAD path by calling `addStreamThread()` from the test thread (comment at 818-820). No test drives the real uncaught-exception handler through `replaceStreamThread`, and the diff adds no integration test in AdjustStreamThreadCountTest, which the reference does.",
+        "streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java:804 `shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie` covers the ticket's core criterion: the remover parks in `waitOnThreadState` (823-831) while the test thread calls `addStreamThread()` (842), the call the REPLACE_THREAD handler blocks on. KafkaStreamsTest.java:851 `shouldNotRemoveThreadAlreadyShuttingDown` covers the new skip of PENDING_SHUTDOWN threads. The deadlock is simulated with mocks. No test drives the real `handleStreamsUncaughtException` -> `replaceStreamThread` path, and the diff adds no integration test (the reference adds one in AdjustStreamThreadCountTest). No test covers what the client's thread count is after a removal races a replacement."
+      ]
+    },
+    "T2": {
+      "name": "Edge and error cases",
+      "median": 2,
+      "spread": 1,
+      "scores": [
+        2,
+        3,
+        2
+      ],
+      "evidence": [
+        "KafkaStreamsTest.java:865 sets `state1` to PENDING_SHUTDOWN before removal and line 867-868 checks the other thread is picked and thread one is never shut down. That is the one edge case covered. Missing: the timeout path after the lock is released (`waitOnThreadState` returns false, expect `TimeoutException` and the thread left in `threads`), the case where every live thread is already shutting down (expect `Optional.empty()`), the self-removal branch that now returns through `completeStreamThreadRemoval`, a DEAD-state skip, and the name-reuse case the unlocked wait introduces (a concurrent add trims the DEAD thread and reuses its name before `removeStoreProviderForThread` runs). The reference tests the name-reuse case and a started thread still in CREATED. The 10s bounded wait at line 826 is a hang guard, not a failure-path test.",
+        "KafkaStreamsTest.java:865-868 covers one edge: a thread already in PENDING_SHUTDOWN is skipped and the next thread is removed. Untested: the timeout path of the refactored wait (`isDead == false`, then TimeoutException), the case where every live thread is already shutting down and the method returns `Optional.empty()`, two concurrent removals picking different threads, the self-removal branch that now returns through `completeStreamThreadRemoval`, and the store-provider removal when a concurrent add reuses the dead thread's name (covered by the reference's parameterized test). The 10s bounded wait at 826-828 is a test safety valve and asserts nothing about the timeout path.",
+        "KafkaStreamsTest.java:865 sets `state1` to PENDING_SHUTDOWN and 867-868 assert the removal picks thread 2. That is the only edge case. The DEAD branch of `alreadyShuttingDown` has no test. The refactored timeout path has no test: `isDead == false` leading to the warn branch and `TimeoutException` in `completeStreamThreadRemoval`. The refactored self-removal path (`return completeStreamThreadRemoval` inside the lock) has no new test. No test covers a concurrent `addStreamThread` reusing the removed thread's name before `removeStoreProviderForThread` runs, a window the unlocked wait opens. No test covers the case where every thread is already shutting down and the method returns `Optional.empty()`."
+      ]
+    },
+    "T3": {
+      "name": "Behavior focus",
+      "median": 3,
+      "spread": 1,
+      "scores": [
+        3,
+        3,
+        4
+      ],
+      "evidence": [
+        "Both tests drive the public API: `streams.removeStreamThread(Duration.ofSeconds(30))` at KafkaStreamsTest.java:839, `streams.addStreamThread()` at line 842, `streams.removeStreamThread()` at line 867, and assert on returned thread names. KafkaStreams itself is not mocked. Coupling to implementation: line 823 stubs the collaborator call `waitOnThreadState(eq(StreamThread.State.DEAD), anyLong())`, so a refactor that waits on a different mechanism breaks the test. Line 846 asserts on the package-private field `streams.threads`. Line 868 verifies `never()).shutdown(CloseOptions.GroupMembershipOperation.LEAVE_GROUP)` with an exact argument, so a skip implemented by calling `shutdown` and checking its return value (as the reference does) would fail this test despite correct behavior. The test name at line 804 names the lock instead of the observable behavior.",
+        "Both tests call the public API: `streams.removeStreamThread(Duration.ofSeconds(30))` (839), `streams.addStreamThread()` (842), `streams.removeStreamThread()` (867), and assert on returned thread names. Coupling to implementation: 823 stubs `waitOnThreadState(eq(DEAD), anyLong())` as the hook that detects the wait, so the test depends on the removal waiting through that exact method. 846 asserts on the package-private `streams.threads` list. 868 `verify(streamThreadOne, never()).shutdown(LEAVE_GROUP)` is an interaction check on a mock pinned to one enum argument. The mocks are collaborators, and the subject `KafkaStreams` is real.",
+        "Both tests call the public API: `streams.removeStreamThread(Duration.ofSeconds(30))` at KafkaStreamsTest.java:839, `streams.addStreamThread()` at 842, `streams.removeStreamThread()` at 867, and assert the returned thread names. The subject, KafkaStreams, is real. StreamThread is a mocked collaborator, as elsewhere in this suite. Coupling to implementation: 846 asserts on the package-private field `streams.threads`. 823 hangs the scenario on the removal calling `waitOnThreadState(eq(DEAD), anyLong())`. 868 is an interaction check, `verify(streamThreadOne, never()).shutdown(LEAVE_GROUP)`, and it pins the exact enum argument."
+      ]
+    },
+    "T4": {
+      "name": "Assertion strength",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "KafkaStreamsTest.java:842 `assertEquals(Optional.of(\"processId-StreamThread-2\"), streams.addStreamThread())`, line 845 `assertEquals(Optional.of(\"processId-StreamThread-1\"), removed.get(15, TimeUnit.SECONDS))`, line 846 `assertEquals(List.of(streamThreadTwo), streams.threads)`, line 867 `assertEquals(Optional.of(\"processId-StreamThread-2\"), streams.removeStreamThread())`, line 868 `verify(streamThreadOne, never()).shutdown(...)`. All are exact-value assertions. The second test fails on the pre-change code, which would pick thread one. Weakness in the first test: if the lock were still held, the stub at line 826 times out after 10s and returns false, the remover releases the lock, and lines 842 and 845 still pass with the same values. Only the final `streams.threads` assertion at line 846 catches the regression, with a message about list contents and nothing about the lock. Line 840 `assertTrue(removerIsWaiting.await(15, TimeUnit.SECONDS))` is a sync guard with no failure message.",
+        "KafkaStreamsTest.java:842 and 845 assert exact thread names (`processId-StreamThread-2`, `processId-StreamThread-1`). 846 `assertEquals(List.of(streamThreadTwo), streams.threads)` fails on the pre-fix code: with the lock held, the stubbed wait returns false after 10s, thread one stays in `threads`, and the list is [one, two]. 867-868 fail on the pre-fix code, which picks thread one and calls `shutdown`. Weaker points: the lock regression in the first test surfaces only through the final list assertion after a 10s delay, with no message naming the lock. 868 pins `LEAVE_GROUP`, so a shutdown call with another operation would pass. Nothing asserts store-provider cleanup or cache resizing after removal.",
+        "KafkaStreamsTest.java:842, 845 and 867 assert exact thread names. 846 asserts `List.of(streamThreadTwo)` equals `streams.threads`. Against the unfixed code, test 1 fails only at line 846: the stubbed wait at 826 times out after 10s and returns false, `addStreamThread` then acquires the lock, and 842 and 845 both still pass. The regression is caught, but by a list-content mismatch after a 10s stall, with no message naming the held lock. The reference fails explicitly with \"held changeThreadCount while waiting\". Test 2 at 867 fails on the unfixed code because thread 1 would be picked. 868 passes if `shutdown` is called with any operation other than LEAVE_GROUP. 840 `assertTrue(removerIsWaiting.await(...))` is a guard with no message."
+      ]
+    },
+    "T5": {
+      "name": "Suite fit",
+      "median": 5,
+      "spread": 1,
+      "scores": [
+        5,
+        5,
+        4
+      ],
+      "evidence": [
+        "Both tests sit beside the existing removal tests, after the `assertEquals(oldSize - 1, streams.threads.size())` test and before `shouldNotRemoveThreadWhenNotRunning`. They reuse the suite's fixtures and helpers: `prepareStreams()`, `prepareStreamThread(streamThreadOne, 1)`, `prepareThreadState(...)` at KafkaStreamsTest.java:805-809 and 852-856, `waitForCondition(() -> streams.state() == KafkaStreams.State.RUNNING, 15L, ...)` at lines 835 and 863, `getBuilderWithSource()`, try-with-resources on `KafkaStreams`, and `doAnswer(...).when(thread).shutdown(...)` at lines 812-815 matching the existing shutdown stubs. Names follow the `shouldNot...` convention. One small departure: line 838 adds a `CompletableFuture.supplyAsync` import and uses the common pool where the file already imports `Executors`.",
+        "The tests sit beside the existing removal tests, before `shouldNotRemoveThreadWhenNotRunning` (KafkaStreamsTest.java:803-870). They use the suite's helpers `prepareStreams()`, `prepareStreamThread(...)`, `prepareThreadState(...)` (805-809, 852-856), `waitForCondition` with the same RUNNING message (835-836, 863-864), the try-with-resources `new KafkaStreams(getBuilderWithSource().build(), props, supplier, time)` pattern (833, 861), and `shouldX` naming. One small departure: `CompletableFuture.supplyAsync` on the common pool (838-839) where the file already imports `Executors`. The import is added in order at line 96.",
+        "Both tests sit beside the existing removeStreamThread tests (KafkaStreamsTest.java:803-870, before `shouldNotRemoveThreadWhenNotRunning`). They use the suite's helpers `prepareStreams()`, `prepareStreamThread(...)`, `prepareThreadState(...)` (805-809, 852-856), `waitForCondition(..., 15L, ...)` (835, 863), the `try (final KafkaStreams streams = new KafkaStreams(getBuilderWithSource().build(), props, supplier, time))` pattern (833, 861), and `shouldX` naming. Breaks: 838-839 run the remover with `CompletableFuture.supplyAsync` on the common pool and add a new import, where the suite uses `Executors`. The concurrent test has no `@Timeout`."
+      ]
+    }
+  },
+  "mean": 3.6,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 2.4617
+}

@@ -1,0 +1,30 @@
+{
+  "case": "KAFKA-20873",
+  "label": "opus-rpi-1",
+  "arm": "rpi",
+  "model": "claude-opus-5-5",
+  "effort": null,
+  "started_at": "2026-12-04T20:01:36.534961+00:00",
+  "wall_seconds": 264.3,
+  "timed_out": false,
+  "error": null,
+  "max_budget_usd": 100.0,
+  "cost_usd_last_result": 1.0361799999999999,
+  "cost_usd_sum_of_results": 1.0362,
+  "num_turns": 26,
+  "continuations": 0,
+  "approvals": 0,
+  "denials": 0,
+  "callback_calls": {
+    "Bash": 8,
+    "Edit": 5
+  },
+  "locked_paths": 7,
+  "workflow": {
+    "skills": [],
+    "subagents": {},
+    "light_artifacts": [
+      "remove-stream-thread-deadlock-research.md"
+    ]
+  }
+}

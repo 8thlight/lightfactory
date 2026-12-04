@@ -1,0 +1,60 @@
+{
+  "case": "KAFKA-20873",
+  "label": "opus-rpi-2",
+  "arm": "rpi",
+  "model": "claude-opus-5-5",
+  "effort": null,
+  "started_at": "2026-12-04T21:47:30.093713+00:00",
+  "wall_seconds": 1469.3,
+  "timed_out": false,
+  "error": null,
+  "max_budget_usd": 100.0,
+  "cost_usd_last_result": 7.307713155000001,
+  "cost_usd_sum_of_results": 7.3077,
+  "num_turns": 96,
+  "continuations": 0,
+  "phases": [
+    {
+      "phase": "research",
+      "sent": true
+    },
+    {
+      "phase": "plan",
+      "sent": false
+    },
+    {
+      "phase": "implement",
+      "sent": false
+    }
+  ],
+  "approvals": 9,
+  "denials": 0,
+  "callback_calls": {
+    "Bash": 3,
+    "AskUserQuestion": 8,
+    "Skill": 1,
+    "Edit": 13
+  },
+  "locked_paths": 9,
+  "workflow": {
+    "skills": [
+      "praxis:plan-tasks",
+      "praxis:implement",
+      "code-review"
+    ],
+    "subagents": {
+      "praxis:agent-impl": 3,
+      "praxis:agent-test": 3,
+      "praxis:agent-validate": 3,
+      "praxis:reuse-simplify-reviewer": 2,
+      "praxis:technical-project-manager": 4
+    },
+    "light_artifacts": [
+      "2026-12-04-remove-stream-thread-deadlock-execution.md",
+      "2026-12-04-remove-stream-thread-deadlock.manifest.json",
+      "2026-12-04-remove-stream-thread-deadlock.md",
+      "remove-stream-thread-deadlock-plan.md",
+      "remove-stream-thread-deadlock-research.md"
+    ]
+  }
+}

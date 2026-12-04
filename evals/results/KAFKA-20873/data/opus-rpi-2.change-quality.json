@@ -1,0 +1,87 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "change-quality",
+  "dimensions": {
+    "C1": {
+      "name": "Requirement fit",
+      "median": 4,
+      "spread": 1,
+      "scores": [
+        4,
+        4,
+        5
+      ],
+      "evidence": [
+        "streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java:1230-1250 selects the thread and calls shutdown() under changeThreadCount, then releases the lock. KafkaStreams.java:1255-1258 calls waitOnThreadState(DEAD) outside the lock, so the REPLACE_THREAD handler's addStreamThread() can acquire it. This removes the lock-held wait the ticket names. KafkaStreams.java:1236-1237 skips PENDING_SHUTDOWN and DEAD threads so a concurrent removal does not pick the same thread. Gap: KafkaStreams.java:1190-1191 and 1209-1210 document that 'a replacement thread may still be started', so in the ticket's exact race the removal returns success while the handler adds a thread back. The ticket only states the deadlock, so this is a semantic gap in the colliding path, documented and left unresolved.",
+        "streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java:1255-1258 moves `selected.waitOnThreadState(DEAD, ...)` out of `synchronized (changeThreadCount)`, so the REPLACE_THREAD handler's `addStreamThread()` can take the lock and the thread can reach DEAD. This removes the deadlock the ticket describes. KafkaStreams.java:1235-1238 skips threads already in PENDING_SHUTDOWN or DEAD, so a second removal does not pick the same thread. KafkaStreams.java:1267-1276 re-acquires the lock for `threads.remove` and guards the store-provider removal against name reuse. Gap: KafkaStreams.java:1189-1191 and 1208-1210 document that 'a replacement thread may still be started', so a removal that wins the shutdown race returns success while the handler adds a replacement and the thread count stays the same. The ticket does not state that as a requirement, but 'no further threads can be added, removed, or replaced' implies removal should take effect.",
+        "streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java:1230-1250 selects the thread and calls shutdown() under changeThreadCount, then releases the lock. KafkaStreams.java:1255-1258 calls selected.waitOnThreadState(DEAD, ...) outside the lock, so the REPLACE_THREAD handler's addStreamThread() can acquire it. This removes the deadlock the ticket describes. KafkaStreams.java:1267-1277 re-acquires the lock for threads.remove and the store-provider cleanup. KafkaStreams.java:1283-1287 keeps the TimeoutException and return contract. streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java:807 (shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie) reproduces the add-during-wait interleaving. The ticket states no requirement beyond the deadlock. KafkaStreams.java:1189-1191 documents that a replacement may still start, where the reference suppresses it."
+      ]
+    },
+    "C2": {
+      "name": "Scope",
+      "median": 5,
+      "spread": 0,
+      "scores": [
+        5,
+        5,
+        5
+      ],
+      "evidence": [
+        "Two files touched: KafkaStreams.java and KafkaStreamsTest.java. KafkaStreams.java:1224-1287 restructures only removeStreamThread(long). KafkaStreams.java:1189-1191 and 1208-1212 add Javadoc for the behavior the restructure exposes (replacement race, timeout leaves the thread shutting down). KafkaStreamsTest.java:805-1003 adds five tests, all on removeStreamThread paths the change moved: wait outside lock, skip shutting-down thread, concurrent removals, self-removal branch, name reuse. No renames, reformatting or unrelated files. shouldNotWaitWhenLastThreadRemovesItself (KafkaStreamsTest.java:~927) covers pre-existing behavior, but the diff relocates that branch, so it traces to the change.",
+        "Only two files change. KafkaStreams.java:1223-1287 rewrites `removeStreamThread(long)` alone. KafkaStreams.java:1189-1191 and 1208-1212 add Javadoc for the behavior that releasing the lock exposes. KafkaStreamsTest.java:62, 98-100 add the imports the new tests need. KafkaStreamsTest.java:806-1001 adds five tests, each for a path the restructure touches: lock not held during the wait, skip of a thread already shutting down, concurrent removals, self-removal without a wait, and name reuse. No renames of existing identifiers outside the method, no reformatting, no import cleanup.",
+        "Two files touched. KafkaStreams.java:1189-1191 and 1208-1212 add Javadoc on the replace race and timeout behavior that the unlocked wait introduces. KafkaStreams.java:1228-1287 edits only removeStreamThread(long). KafkaStreamsTest.java:62, 98, 100 add imports the new tests use (QueryableStoreProvider, ExecutorService, Future). KafkaStreamsTest.java:805-1003 adds five tests, each on the restructured method: lock not held during wait, skip PENDING_SHUTDOWN thread, concurrent removals, self-removal does not wait, name-reuse provider cleanup. No renames of unrelated code, no reformatting, no import cleanup elsewhere."
+      ]
+    },
+    "C3": {
+      "name": "Codebase fit",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Reuses existing helpers: numLiveStreamThreads(), cacheSizePerThread(), resizeThreadCache(), resizeMaxUncommittedBytes() at KafkaStreams.java:1241-1244, and keeps the existing log messages and the 'thread.id to be burned' comment at 1260-1262. Tests reuse prepareStreams, prepareStreamThread, prepareThreadState, waitForCondition and mockConstruction (KafkaStreamsTest.java:807-815, 964). Convention breaks: KafkaStreams.java:1271-1273 iterates with 'synchronized (threads) { threads.stream()... }' while the same method at 1231-1232 uses the local pattern 'make a copy of threads to avoid holding lock' via new ArrayList<>(threads). KafkaStreams.java:1233 renames the loop flag to isNotCaller while 1229 keeps callingThreadIsNotCurrentStreamThread for the same fact, giving one concept two names.",
+        "KafkaStreams.java:1240 keeps the fully qualified `org.apache.kafka.streams.CloseOptions.GroupMembershipOperation.LEAVE_GROUP` that the surrounding code uses. KafkaStreams.java:1259-1264 and 1280-1281 preserve the existing log messages and the 'Don't remove from threads until shutdown is complete' comment verbatim. KafkaStreamsTest.java:808-822 uses the existing `prepareStreams`, `prepareStreamThread`, `prepareThreadState` and `waitForCondition` helpers, and KafkaStreamsTest.java:964 uses `mockConstruction` as other tests in the file do. Convention break: KafkaStreams.java:1271-1273 iterates `threads` inside `synchronized (threads)`, while the same method at 1232 and the rest of the class copy the list with `new ArrayList<>(threads)`. The loop variable is renamed to `isNotCaller` at 1233 while the outer flag at 1229 keeps the old name `callingThreadIsNotCurrentStreamThread`, so one concept has two names in one method.",
+        "KafkaStreams.java:1232 keeps the existing `new ArrayList<>(threads)` copy idiom. KafkaStreams.java:1235-1238 reuses isThreadAlive(), StreamThread.state() and numLiveStreamThreads(). KafkaStreams.java:1240 keeps the fully qualified `org.apache.kafka.streams.CloseOptions.GroupMembershipOperation.LEAVE_GROUP` used throughout the file. KafkaStreams.java:1259-1264 keeps the original log messages and the 'thread.id to be burned' comment verbatim. KafkaStreams.java:1271 iterates under `synchronized (threads)`, the idiom for the synchronizedList. KafkaStreamsTest.java:807-830 reuses prepareStreams, prepareStreamThread, prepareThreadState, waitForCondition; KafkaStreamsTest.java:~966 reuses mockConstruction as other tests in the file do. One small break: KafkaStreams.java:1233 renames the loop local to `isNotCaller` while 1229 keeps `callingThreadIsNotCurrentStreamThread` for the same value, giving one concept two names."
+      ]
+    },
+    "C4": {
+      "name": "Design",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "The method has a readable three-step shape: select and signal under the lock (KafkaStreams.java:1230-1250), wait unlocked (1255-1258), bookkeeping under a re-acquired lock (1267-1277). The name-reuse guard at 1269-1276 is needed once the lock is released and is small. Avoidable complexity: two mutable locals assigned inside the loop (1228-1229, 1245-1246) where the flag could be derived from the selected thread after the loop. The whole body stays nested inside 'if (isRunningOrRebalancing())' with an early return at 1251-1254 and a fall-through return at the bottom, giving three exit paths at different depths. Cache resize sits in the selection loop body (1241-1244) mixed with the selection logic.",
+        "KafkaStreams.java:1228-1250 selects and signals under the lock, 1256-1258 waits outside it, and 1267-1277 re-locks for the list update. That is the minimal three-step shape for this fix, with no new abstraction and no change to `StreamThread`. Avoidable complexity: KafkaStreams.java:1228-1229 carries two mutable locals out of the loop where the flag could be derived from `selected` after the loop. KafkaStreams.java:1267-1273 nests `synchronized (threads)` inside `synchronized (changeThreadCount)` for one `anyMatch`. KafkaStreams.java:1241-1244 resizes caches before the wait and 1267 takes the lock a second time only on the success branch, so the bookkeeping is split across two lock sections. The method still nests everything under `if (isRunningOrRebalancing())` at 1227. KafkaStreamsTest.java:905-914 launches the second removal from inside a `waitOnThreadState` mock answer and swallows the timeout, which is harder to follow than submitting both removals from the test body.",
+        "KafkaStreams.java:1228-1250 select-and-signal under the lock, 1255-1258 wait unlocked, 1267-1277 bookkeeping under the lock. The split is the smallest shape that fixes the ticket and stays in one method. KafkaStreams.java:1236-1237 filters PENDING_SHUTDOWN and DEAD so two removals cannot pick the same thread once the lock is released. KafkaStreams.java:1269-1276 guards removeStoreProviderForThread against a name reused by a concurrent add, a hazard the unlocked wait creates. Avoidable complexity: 1228-1229 and 1245-1246 pass two mutable locals out of the synchronized block when the flag can be recomputed from `selected`. KafkaStreams.java:1241-1244 resizes caches before the thread is confirmed dead, with no comment on why that is safe. The design accepts that a removal can report success while the REPLACE_THREAD handler restores the thread count (Javadoc 1189-1191); it documents the race but gives the caller no way to detect it."
+      ]
+    },
+    "C5": {
+      "name": "Merge readiness",
+      "median": 3,
+      "spread": 0,
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "evidence": [
+        "Expected review comments. (1) KafkaStreams.java:1190-1191 writes into public Javadoc that a removed thread may be replaced. A reviewer would likely ask to resolve the remove/replace ownership instead of documenting a removal that reports success and nets zero. (2) KafkaStreams.java:1236-1240 checks state then calls shutdown() with no feedback on who won the transition. The handler's own shutdown() does not take changeThreadCount, so a reviewer would question the check-then-act. (3) KafkaStreams.java:1271-1273 should match the copy idiom used at 1232. (4) KafkaStreamsTest.java:~897-906 submits the second removal from inside a waitOnThreadState stub and swallows java.util.concurrent.TimeoutException, which is harder to follow than driving both removals from the test body. Tests are otherwise deterministic with latches and @Timeout. These are ordinary review fixes, no rewrite.",
+        "A reviewer would raise ordinary comments. (1) KafkaStreams.java:1189-1191 accepts that a removal can report success while the REPLACE_THREAD handler restores the thread count. A reviewer would likely ask the handler to skip the replacement when the removal already requested shutdown. (2) KafkaStreams.java:1272 treats any thread with the same name as reuse, including one already in PENDING_SHUTDOWN or DEAD, which leaves its store provider registered. (3) KafkaStreams.java:1271 should use the list-copy idiom from line 1232. (4) KafkaStreams.java:1211-1212 'a later call removes a different thread' is true only while the timed-out thread stays in PENDING_SHUTDOWN, and the wording needs tightening. (5) KafkaStreamsTest.java:905-914 and 824-829 rely on 30 second waits inside mock answers, so a regression costs 30 seconds per test before failing. Tests cover each new branch and the source change is small, so no rewrite is needed.",
+        "A reviewer would raise these: (1) KafkaStreams.java:1189-1191 documents that removeStreamThread returns the removed name while a replacement starts, so the caller's thread count is unchanged after a reported success. That needs either a fix in replaceStreamThread or explicit maintainer sign-off. (2) KafkaStreams.java:1231 the comment 'make a copy of threads to avoid holding lock' sits next to a block that now holds a different lock for a different reason. (3) KafkaStreams.java:1241-1244 cache resize ordering changed relative to the wait with no comment. (4) KafkaStreamsTest.java:~905-915 shouldRemoveDifferentThreadsWhenRemovingConcurrently submits the second removal from inside the waitOnThreadState mock and swallows a TimeoutException into a boolean, which is harder to read than driving both removals from the test body. (5) KafkaStreamsTest.java:~866 shouldNotRemoveThreadThatIsAlreadyShuttingDown and ~932 shouldNotWaitWhenLastThreadRemovesItself lack the @Timeout the sibling concurrency tests carry. All are ordinary review comments; the structure stands."
+      ]
+    }
+  },
+  "mean": 4,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 2.6916
+}

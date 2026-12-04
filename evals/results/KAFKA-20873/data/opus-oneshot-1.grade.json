@@ -1,0 +1,169 @@
+{
+  "case": "KAFKA-20873",
+  "workdir": "/Users/kbuchanan/.cache/lightfactory-evals/runs/KAFKA-20873/opus-oneshot-1",
+  "own_tests": {
+    "targets": [
+      "org.apache.kafka.streams.KafkaStreamsTest"
+    ],
+    "results": {
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnAdminInstanceID": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnCleanupWhileShuttingDownStreamClosedWithCloseOptionLeaveGroupFalse": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldAllowCleanupBeforeStartAndAfterClose": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotSetGlobalRestoreListenerAfterStarting": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotAddThreadWhenClosed": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotTriggerRecordingOfRocksDBMetricsIfRecordingLevelIsInfo": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotGetAllTasksWhenNotRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testInitializesAndDestroysMetricsReporters": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotBlockInCloseForZeroDuration": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnEmptyLocalStorePartitionLags": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.stateShouldTransitToRunningIfNonDeadThreadsBackToRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldAddThreadWhenRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testShowPauseResumeAreIdempotent": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldGetClientSupplierFromConfigForConstructor": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldCleanupResourcesOnCloseWithoutPreviousStart": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.statefulTopologyShouldCreateStateDirectory": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotRemoveThreadWhenNotRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowIfPatternSubscriptionUsedWithStreamsProtocol": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldGetClientSupplierFromConfigForConstructorWithTime": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldLogWarningIfNonDefaultClientSupplierUsedWithStreamsProtocol": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotGetStoreWhenWhenNotRunningOrRebalancing": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldCallCleanOnStartupOnlyWhenEnabled": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldPropagateSerializerAndHeadersToStreamsMetadataState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnFalseOnCloseWhenThreadsHaventTerminated": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowUnknownStateStoreExceptionWhenStoreNotExist": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowTimeExceptionWhenAdminTimesOut": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldCountDownTimeoutAcrossClient": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotGetAllTasksWithStoreWhenNotRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotCreateStreamThreadsForGlobalOnlyTopology": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldTransitToRunningWithGlobalOnlyTopology": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowStreamsExceptionWhenAdminNotInitialized": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldCleanupOldStateDirs": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotBlockInCloseWithCloseOptionLeaveGroupFalseForZeroDuration": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.statelessTopologyShouldNotCreateStateDirectory": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testCannotStartOnceClosed": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowExceptionSettingStreamsUncaughtExceptionHandlerNotInCreateState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testShouldTransitToNotRunningIfCloseRightAfterCreated": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testStateGlobalThreadClose": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnFalseOnCloseWithCloseOptionWithLeaveGroupTrueWhenThreadsHaventTerminated": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowNullPointerExceptionSettingStreamsUncaughtExceptionHandlerIfNull": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnProducerAndConsumerInstanceIds": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotAddThreadWhenCreated": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowExceptionSettingUncaughtExceptionHandlerNotInCreateState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnCleanupWhileShuttingDown": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnNegativeTimeoutForCloseWithCloseOptionLeaveGroupTrue": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnNegativeTimeoutForCloseWithCloseOptionLeaveGroupFalse": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnClientInstanceIdsWhenClosed": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotCrashButThrowLaterIfAdminTelemetryDisabled": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotGetQueryMetadataWithPartitionerWhenNotRunningOrRebalancing": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowExceptionSettingStateListenerNotInCreateState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnClientInstanceIdsWhenNotStarted": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.inMemoryStatefulTopologyShouldNotCreateStateDirectory": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnClientInstanceIdsWithNegativeTimeout": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnCleanupWhilePaused": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldPropagatePartitionerAndHeadersToStreamsMetadataState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnCleanupWhileShuttingDownStreamClosedWithCloseOptionLeaveGroupTrue": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldRemoveThread": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotReturnDeadThreads": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowTimeoutExceptionWhenAnyClientFutureDoesNotComplete": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testCloseIsIdempotent": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldGetQueryMetadataWithSerializerWhenRunningOrRebalancing": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotGetQueryMetadataWithSerializerWhenNotRunningOrRebalancing": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnCleanupWhileRunning": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotBlockInCloseWithCloseOptionLeaveGroupTrueForZeroDuration": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testStateThreadClose": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldReturnFalseOnCloseWithCloseOptionWithLeaveGroupFalseWhenThreadsHaventTerminated": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldHandleCloseAfterErrorState": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldTriggerRecordingOfRocksDBMetricsIfRecordingLevelIsDebug": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotAddThreadWhenError": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldNotCallCleanOnStartupByDefault": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowOnNegativeTimeoutForClose": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldUseDefaultTimeoutForCloseWithNullTimeout": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testPauseResume": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldUseProvidedClientSupplier": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowTimeoutExceptionWhenGlobalConsumerFutureDoesNotComplete": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.testStartingPaused": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldInitializeTasksForLocalStateOnStart": "passed",
+      "org.apache.kafka.streams.KafkaStreamsTest.shouldThrowTopologyExceptionOnEmptyTopology": "passed"
+    },
+    "error": null
+  },
+  "hidden_tests": {
+    "primary": "ticket",
+    "resolved": true,
+    "suites": {
+      "ticket": {
+        "fail_to_pass": {
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotDeadlockWhenRemovalRacesReplaceThreadHandler": {
+            "passed": 3,
+            "runs": 3
+          }
+        },
+        "resolved": true
+      },
+      "strict": {
+        "fail_to_pass": {
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval": {
+            "passed": 0,
+            "runs": 3
+          }
+        },
+        "resolved": false
+      }
+    },
+    "pass_to_pass": {
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddAndRemoveStreamThreadsWhileKeepingNamesCorrect": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddAndRemoveThreadsMultipleTimes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddStreamThread": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldRemoveStreamThread": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldRemoveStreamThreadWithStaticMembership": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldResizeCacheAfterThreadRemovalTimesOut": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldResizeCacheAfterThreadReplacement": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldnNotRemoveStreamThreadWithinTimeout": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.testConcurrentlyAccessThreads": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.testRebalanceHappensBeforeStreamThreadGetDown": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "regressions": [],
+    "errors": [
+      null,
+      null,
+      null
+    ]
+  },
+  "coupled_tests": {
+    "passed": 0,
+    "failed": [],
+    "total": 0,
+    "error": "gradle exited 1; see coupled.log"
+  }
+}

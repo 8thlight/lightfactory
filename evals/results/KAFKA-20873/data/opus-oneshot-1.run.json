@@ -1,0 +1,28 @@
+{
+  "case": "KAFKA-20873",
+  "label": "opus-oneshot-1",
+  "arm": "oneshot",
+  "model": "claude-opus-5-5",
+  "effort": null,
+  "started_at": "2026-12-04T20:10:28.539049+00:00",
+  "wall_seconds": 165.3,
+  "timed_out": false,
+  "error": null,
+  "max_budget_usd": 100.0,
+  "cost_usd_last_result": 0.6446568199999999,
+  "cost_usd_sum_of_results": 0.6447,
+  "num_turns": 23,
+  "continuations": 0,
+  "approvals": 0,
+  "denials": 0,
+  "callback_calls": {
+    "Bash": 8,
+    "Edit": 3
+  },
+  "locked_paths": 8,
+  "workflow": {
+    "skills": [],
+    "subagents": {},
+    "light_artifacts": []
+  }
+}

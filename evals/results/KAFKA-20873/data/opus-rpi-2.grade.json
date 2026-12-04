@@ -1,0 +1,74 @@
+{
+  "hidden_tests": {
+    "primary": "ticket",
+    "resolved": true,
+    "suites": {
+      "ticket": {
+        "fail_to_pass": {
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotDeadlockWhenRemovalRacesReplaceThreadHandler": {
+            "passed": 3,
+            "runs": 3
+          }
+        },
+        "resolved": true
+      },
+      "strict": {
+        "fail_to_pass": {
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval": {
+            "passed": 0,
+            "runs": 3
+          }
+        },
+        "resolved": false
+      }
+    },
+    "pass_to_pass": {
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddAndRemoveStreamThreadsWhileKeepingNamesCorrect": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddAndRemoveThreadsMultipleTimes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldAddStreamThread": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldRemoveStreamThread": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldRemoveStreamThreadWithStaticMembership": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldResizeCacheAfterThreadRemovalTimesOut": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldResizeCacheAfterThreadReplacement": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldnNotRemoveStreamThreadWithinTimeout": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.testConcurrentlyAccessThreads": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.testRebalanceHappensBeforeStreamThreadGetDown": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "regressions": [],
+    "errors": [
+      null,
+      null,
+      null
+    ]
+  }
+}

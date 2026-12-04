@@ -28,6 +28,7 @@ evals/
 │   ├── assertion.py          # promptfoo python assertion wrapping judge.py
 │   └── prompt.md             # judge prompt template
 ├── fixtures/smoke/           # synthetic case with planted defects, for a live check
+├── results/<case>/           # results write-up and the run, grade and judge data behind it
 └── tests/                    # unit tests, no API calls
 ```
 
