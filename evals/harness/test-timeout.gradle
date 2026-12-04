@@ -1,0 +1,14 @@
+// Gradle init script applied by the eval harness with --init-script.
+//
+// Runs every JUnit timeout in a separate thread, so a deadlocked test fails
+// and the run moves on instead of hanging until the harness kills Gradle.
+// Tests without a @Timeout annotation get the default below. A @Timeout
+// annotation still wins: Kafka integration tests declare @Timeout(600), so a
+// deadlock there costs 10 minutes per run. JUnit reads system properties ahead
+// of any junit-platform.properties file on the classpath.
+allprojects {
+    tasks.withType(Test).configureEach {
+        systemProperty 'junit.jupiter.execution.timeout.default', project.findProperty('evalTestTimeout') ?: '5m'
+        systemProperty 'junit.jupiter.execution.timeout.thread.mode.default', 'SEPARATE_THREAD'
+    }
+}

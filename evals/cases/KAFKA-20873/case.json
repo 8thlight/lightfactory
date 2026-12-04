@@ -1,0 +1,39 @@
+{
+  "id": "KAFKA-20873",
+  "repo": "https://github.com/apache/kafka",
+  "mirror": "kafka",
+  "ticket_url": "https://issues.apache.org/jira/browse/KAFKA-20873",
+  "reference_pr": "https://github.com/apache/kafka/pull/23004",
+  "base_commit": "af6b111ac3c727799c16d12c357489ab9f62126e",
+  "reference_commit": "051a1860d55ee96eec2eb2c75ee1d6dd7c5183c9",
+  "java": "temurin-25",
+  "gradle_args": [
+    "-PmaxTestRetries=0",
+    "-PignoreFailures=true",
+    "--continue"
+  ],
+  "repeats": 3,
+  "test_timeout": "5m",
+  "hidden_tests": {
+    "files": [
+      "streams/integration-tests/src/test/java/org/apache/kafka/streams/integration/AdjustStreamThreadCountTest.java"
+    ],
+    "fail_to_pass": [
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval"
+    ],
+    "pass_to_pass": [
+      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest"
+    ]
+  },
+  "coupled_tests": {
+    "note": "The reference unit tests mock StreamThread.shutdown(...) as returning boolean, a signature the reference fix introduces. A correct fix that keeps void fails to compile against them, so they are reported but not counted.",
+    "files": [
+      "streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java",
+      "streams/src/test/java/org/apache/kafka/streams/processor/internals/StreamThreadTest.java"
+    ],
+    "tests": [
+      "org.apache.kafka.streams.KafkaStreamsTest",
+      "org.apache.kafka.streams.processor.internals.StreamThreadTest"
+    ]
+  }
+}
