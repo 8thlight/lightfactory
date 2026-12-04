@@ -8,13 +8,23 @@ Arms:
            skipped, because the skills can hand off to the next phase
            themselves. The approver answers each AskUserQuestion.
   oneshot  plain Claude Code with the same ticket and environment note.
+  oneshot-review
+           the oneshot prompt, then up to policy.REVIEW_ROUNDS turns asking
+           the model to review its change as a strict maintainer and fix
+           what it finds. A review turn ending with policy.REVIEW_DONE ends
+           the loop. It spends extra compute without the praxis workflow.
+
+The rpi arm runs the praxis model mix: the main session uses --model, and
+each praxis subagent uses the model its definition pins.
 
 Writes to runs/<case>/<label>/arm/:
   transcript.jsonl   every SDK message
   approvals.jsonl    each AskUserQuestion and the scripted answer
   denials.jsonl      each tool call the isolation policy refused
-  run.json           arm, model, timing, cost, turns, counts, and which
-                     workflow steps actually ran
+  run.json           arm, model, timing, cost, tokens per model, turns,
+                     counts, and which workflow steps actually ran. Costs
+                     are Claude Code's list-price estimates, not billed
+                     amounts.
 
 Run arms one at a time. During a run, the runner locks every path under
 EVAL_HOME except the workspace (see locks.py), which also blocks grading or
@@ -29,6 +39,7 @@ import asyncio
 import dataclasses
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -72,6 +83,7 @@ class Recorder:
         self.files = {name: open(out_dir / f"{name}.jsonl", "a") for name in ("transcript", "approvals", "denials")}
         self.approvals = self.denials = 0
         self.callback_calls = {}
+        self.hook_calls = {}
 
     def write(self, name, payload):
         entry = {"at": datetime.now(timezone.utc).isoformat(), **payload}
@@ -95,7 +107,7 @@ class Recorder:
             f.close()
 
 
-def make_can_use_tool(rules, eval_home, workspace, recorder):
+def make_can_use_tool(rules, fence, recorder):
     from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny
 
     async def can_use_tool(tool_name, tool_input, context):
@@ -106,7 +118,7 @@ def make_can_use_tool(rules, eval_home, workspace, recorder):
             return PermissionResultAllow(
                 updated_input={"questions": tool_input.get("questions", []), "answers": answers}
             )
-        allowed, reason = policy.decide(tool_name, tool_input, eval_home, workspace)
+        allowed, reason = policy.decide(tool_name, tool_input, fence)
         if not allowed:
             recorder.denial(tool_name, tool_input, reason)
             return PermissionResultDeny(message=reason)
@@ -115,12 +127,48 @@ def make_can_use_tool(rules, eval_home, workspace, recorder):
     return can_use_tool
 
 
-async def keep_stream_open(input_data, tool_use_id, context):
-    # The SDK needs a PreToolUse hook registered for can_use_tool to receive calls.
-    return {"continue_": True}
+def make_fence_hook(fence, recorder):
+    """PreToolUse hook that applies the fence to every tool call.
+
+    The permission callback sees only calls that ask for permission, so it
+    never sees Read, Grep or Glob. This hook sees those and subagents' calls.
+    The SDK also needs a PreToolUse hook registered before can_use_tool
+    receives any call.
+    """
+
+    async def fence_hook(input_data, tool_use_id, context):
+        tool_name = input_data.get("tool_name", "")
+        recorder.hook_calls[tool_name] = recorder.hook_calls.get(tool_name, 0) + 1
+        if tool_name == "AskUserQuestion":
+            return {"continue_": True}
+        allowed, reason = policy.decide(tool_name, input_data.get("tool_input") or {}, fence, input_data.get("cwd"))
+        if allowed:
+            return {"continue_": True}
+        recorder.denial(tool_name, input_data.get("tool_input"), reason)
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
+        }
+
+    return fence_hook
 
 
-def build_options(args, case, workspace, can_use_tool):
+def clear_previous_sessions(workspace):
+    """Delete session files left by an earlier run in this workspace path.
+
+    A rerun with --force reuses the workspace path, so the fence would let it
+    read the earlier attempt's transcripts and tool output.
+    """
+    slug = policy.session_slug(workspace)
+    for path in (Path.home() / ".claude" / "projects" / slug, policy.claude_tmp_root() / slug):
+        if path.exists():
+            shutil.rmtree(path)
+
+
+def build_options(args, case, workspace, can_use_tool, fence_hook):
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     extra = {"effort": args.effort} if args.effort else {}
@@ -132,7 +180,7 @@ def build_options(args, case, workspace, can_use_tool):
         plugins=[{"type": "local", "path": str(PLUGIN_DIR)}] if args.arm == "rpi" else [],
         disallowed_tools=policy.DISALLOWED_TOOLS,
         can_use_tool=can_use_tool,
-        hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[keep_stream_open])]},
+        hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[fence_hook])]},
         settings=json.dumps(policy.SETTINGS),
         max_budget_usd=args.max_budget_usd,
         env={**policy.CLEAN_ENV, "JAVA_HOME": cases.java_home(case)},
@@ -167,7 +215,10 @@ def light_artifacts(workspace):
 
 
 async def run_phase(client, prompt, recorder, state):
-    """Send one phase's prompt, then continue while turns end on a question."""
+    """Send one phase's prompt, then continue while turns end on a question.
+
+    Returns (finished_ok, text of the last top-level assistant message).
+    """
     from claude_agent_sdk import AssistantMessage, ResultMessage
 
     next_prompt = prompt
@@ -182,36 +233,49 @@ async def run_phase(client, prompt, recorder, state):
                 state["results"].append(result_summary(message))
         finished_ok = state["results"] and state["results"][-1]["subtype"] == "success"
         if not finished_ok:
-            return False
+            return False, last_text
         if state["continuations"] < MAX_CONTINUATIONS and policy.needs_continuation(last_text):
             state["continuations"] += 1
             recorder.write("transcript", {"continuation": CONTINUATION_PROMPT, "after": last_text[-500:]})
             next_prompt = CONTINUATION_PROMPT
             continue
-        return True
+        return True, last_text
 
 
 async def run_session(options, phases, workspace, recorder, state):
-    """Run the phases in one session. A phase whose artifact exists is skipped."""
+    """Run the phases in one session.
+
+    A phase whose artifact exists is skipped. Review phases stop after the
+    first review turn that reports nothing left to change.
+    """
     from claude_agent_sdk import ClaudeSDKClient
 
+    reviews_done = False
     async with ClaudeSDKClient(options=options) as client:
         for name, prompt, done_pattern in phases:
+            skip = None
             if policy.phase_done(done_pattern, light_artifacts(workspace)):
+                skip = "artifact already exists"
+            elif name.startswith("review-") and reviews_done:
+                skip = "an earlier review found nothing to change"
+            if skip:
                 state["phases"].append({"phase": name, "sent": False})
-                recorder.write("transcript", {"phase": name, "skipped": "artifact already exists"})
+                recorder.write("transcript", {"phase": name, "skipped": skip})
                 continue
             recorder.write("transcript", {"phase": name, "prompt": prompt})
             state["phases"].append({"phase": name, "sent": True})
-            if not await run_phase(client, prompt, recorder, state):
+            ok, last_text = await run_phase(client, prompt, recorder, state)
+            if not ok:
                 return
+            if name.startswith("review-") and policy.review_done(last_text):
+                reviews_done = True
 
 
 def workflow_trace(transcript_path, workspace):
     """Which skills and subagents ran, and which .light artifacts exist.
 
-    A model can read a skill and choose not to follow it, so the RPI arm's
-    result only counts as RPI when this shows research, plan and implement.
+    A model can read a skill and choose not to follow it. The trace records
+    which steps ran. A run that skips steps still counts as an RPI result.
     """
     skills, subagents = [], []
     for line in open(transcript_path):
@@ -231,6 +295,25 @@ def workflow_trace(transcript_path, workspace):
     }
 
 
+MODEL_USAGE_FIELDS = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens", "costUSD")
+
+
+def model_usage_totals(results):
+    """Tokens and cost per model, summed over results.
+
+    Each SDK result reports only its own query, so the sum covers the run.
+    """
+    totals = {}
+    for result in results:
+        for model, usage in (result.get("model_usage") or {}).items():
+            if not isinstance(usage, dict):
+                continue
+            entry = totals.setdefault(model, {field: 0 for field in MODEL_USAGE_FIELDS})
+            for field in MODEL_USAGE_FIELDS:
+                entry[field] += usage.get(field) or 0
+    return totals
+
+
 def stop_gradle_daemons(case, workspace):
     env = {**os.environ, "JAVA_HOME": cases.java_home(case)}
     subprocess.run(["./gradlew", "--stop", "-q"], cwd=workspace, env=env, capture_output=True)
@@ -244,13 +327,17 @@ def run(args):
         raise cases.CaseError(f"{arm_dir} exists; pass --force to prepare a fresh workspace and rerun")
     workdir = cases.prepare(case, args.label, force=True)
     workspace = workdir / "workspace"
+    clear_previous_sessions(workspace)
 
     phases = policy.build_phases(args.arm, case["ticket_path"].read_text())
     arm_dir.mkdir(parents=True)
     (arm_dir / "prompt.md").write_text("\n\n---\n\n".join(f"# {name}\n\n{prompt}" for name, prompt, _ in phases))
     recorder = Recorder(arm_dir)
-    can_use_tool = make_can_use_tool(approver.load_rules(), cases.EVAL_HOME, workspace, recorder)
-    options = build_options(args, case, workspace, can_use_tool)
+    fence = policy.make_fence(
+        cases.EVAL_HOME, workspace, REPO_DIR, plugin_dir=PLUGIN_DIR if args.arm == "rpi" else None
+    )
+    can_use_tool = make_can_use_tool(approver.load_rules(), fence, recorder)
+    options = build_options(args, case, workspace, can_use_tool, make_fence_hook(fence, recorder))
     # Every arm starts with no Gradle daemon, so no arm inherits a warm one.
     stop_gradle_daemons(case, workspace)
     lock_record = arm_dir / "locks.json"
@@ -286,12 +373,14 @@ def run(args):
         "results": state["results"],
         "cost_usd_last_result": costs[-1] if costs else None,
         "cost_usd_sum_of_results": round(sum(costs), 4),
+        "model_usage_sum_of_results": model_usage_totals(state["results"]),
         "num_turns": sum(r["num_turns"] or 0 for r in state["results"]),
         "continuations": state["continuations"],
         "phases": state["phases"],
         "approvals": recorder.approvals,
         "denials": recorder.denials,
         "callback_calls": recorder.callback_calls,
+        "hook_calls": recorder.hook_calls,
         "locked_paths": len(locked),
         "workflow": workflow_trace(arm_dir / "transcript.jsonl", workspace),
     }

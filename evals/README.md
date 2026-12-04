@@ -1,8 +1,8 @@
 # Ticket evals
 
-Compares the praxis RPI workflow against a one-shot prompt on real tickets, using the same model in both arms. Hidden tests grade correctness. An LLM judge scores change quality and test quality.
+Compares the praxis RPI workflow on real tickets against two baselines: a one-shot prompt, and a one-shot prompt with a self-review loop. Every arm's main session uses the same model. The RPI arm's subagents run on the models praxis pins for them. Hidden tests grade correctness. An LLM judge scores change quality and test quality.
 
-This directory holds the judge, the ticket cases, and the harness that prepares and grades them. The arm runners are not built yet.
+This directory holds the ticket cases, the harness that prepares and grades them, the arm runner, the judge and the results.
 
 ## Layout
 
@@ -16,7 +16,7 @@ evals/
 │   ├── locks.py              # filesystem locks for the length of a run
 │   ├── approver.py           # scripted AskUserQuestion answers
 │   ├── approver.json         # approver rules
-│   └── prompts/              # rpi-research, oneshot and the shared environment note
+│   └── prompts/              # rpi-research, oneshot, self-review and the shared environment note
 ├── harness/
 │   ├── cases.py              # prepare, grade and validate workspaces
 │   └── test-timeout.gradle   # init script: JUnit timeouts in a separate thread
@@ -83,19 +83,23 @@ The harness runs Gradle on the host. Grading needs no isolation. The arm runner 
 
 ## Arm runner
 
-`arms/run_arm.py` runs one arm on one case through the Claude Agent SDK, then optionally grades it. Both arms get the same model, ticket and environment note. `arms/prompts/` holds the prompts.
+`arms/run_arm.py` runs one arm on one case through the Claude Agent SDK, then optionally grades it. Every arm gets the same main-session model, ticket and environment note. `arms/prompts/` holds the prompts.
 
 - `rpi` loads `plugins/praxis` and sends three prompts in one session, as a user would type them: `/praxis:research` with the ticket, then `/praxis:plan-tasks`, then `/praxis:implement`. Before each phase the runner checks `.light/sessions/`. It skips a phase whose artifact already exists, because the skills can hand off to the next phase themselves.
 - `oneshot` is plain Claude Code with no plugin, prompted to fix the ticket and include tests.
+- `oneshot-review` sends the `oneshot` prompt, then up to 3 review turns (`arms/prompts/self-review.md`). Each review turn asks the model to review its change as a strict maintainer, run the tests and fix what it finds. A turn that ends with `NO FURTHER CHANGES` ends the loop. This arm spends extra compute without the praxis workflow, so it separates the effect of the workflow from the effect of more turns.
+
+The `rpi` arm runs the praxis model mix, which is what praxis users get. The main session uses `--model`. Each praxis subagent uses the model its definition in `plugins/praxis/agents/` pins: `agent-test`, `agent-impl` and `agent-no-test` run on Sonnet, `agent-validate` on Haiku, and `technical-project-manager`, `reuse-simplify-reviewer` and `agent-remediate` on Opus. The comparison is praxis with that mix against a single model. `run.json` records tokens and cost per model.
 
 The research prompt asks for research on the change the ticket needs, not for a fix. When the first prompt said "Fix the following ticket" and started with `/praxis:research`, Opus wrote a short research note and then implemented the fix directly, skipping planning and the TDD agents.
 
 ```bash
 uv run --with claude-agent-sdk python evals/arms/run_arm.py KAFKA-20873 rpi rpi-1 --grade
 uv run --with claude-agent-sdk python evals/arms/run_arm.py KAFKA-20873 oneshot oneshot-1 --grade
+uv run --with claude-agent-sdk python evals/arms/run_arm.py KAFKA-20873 oneshot-review oneshot-review-1 --grade
 ```
 
-`--model` defaults to `claude-opus-5-5`. `--effort` applies to whichever arm runs, so pass the same value to both. Each run is capped at `--max-budget-usd` (default 100) and `--wall-hours` (default 4). Each run starts with no Gradle daemon running.
+`--model` defaults to `claude-opus-5-5`. `--effort` applies to whichever arm runs, so pass the same value to every arm. Each run is capped at `--max-budget-usd` (default 100) and `--wall-hours` (default 4). Each run starts with no Gradle daemon running.
 
 ### Scripted approvals
 
@@ -105,17 +109,30 @@ The RPI skills stop for a user at several points: research depth, research revie
 2. Otherwise the approver picks the option marked recommended.
 3. Otherwise it picks the first option.
 
-When a turn ends on a plain-text question, the runner replies "Proceed with your recommendation." It does this at most 3 times per run. Both arms get the same approver and the same continuation rule.
+When a turn ends on a plain-text question, the runner replies "Proceed with your recommendation." It does this at most 3 times per run. Every arm gets the same approver and the same continuation rule.
+
+Picking the recommended option means the workflow approves its own proposals. An answer can decide a graded outcome. In the KAFKA-20873 phased run, the approver accepted a proposal to let the replacement thread start, which is what the strict suite rejects.
 
 ### Isolation
 
-An arm may use its own workspace and anything outside `EVAL_HOME`. Everything else under `EVAL_HOME` is blocked: the reference diff and tests, the repo mirror, and other runs' workspaces. A `validate-reference` workspace, for example, holds the merged fix. Three layers enforce this:
+An arm may read and write its own workspace. It may not read anything that could hold the fix or a hint of it:
+
+- `EVAL_HOME` outside the workspace: the reference diff and tests, the repo mirror, and other runs' workspaces. A `validate-reference` workspace, for example, holds the merged fix.
+- This repo, which holds the case definitions, hidden-test patches and results write-ups. The `rpi` arm may read `plugins/praxis`, which it loads.
+- `~/.claude` and Claude Code's temp root (`/tmp/claude-<uid>`), which hold the transcripts and scratch files of every earlier session. That includes earlier eval runs and the sessions that built the cases.
+
+The run's own session files stay readable: Claude Code saves large tool output under `~/.claude/projects/<workspace slug>/` and the temp root, and the agent reads it back. The runner deletes those two folders before a run starts, so a rerun with `--force` cannot read the earlier attempt. Everything else outside the denied roots stays readable, such as JDKs, the Gradle cache and system files.
+
+Four layers enforce this:
 
 - **Filesystem locks, enforced by the OS** (`arms/locks.py`). For the length of the run, the runner sets mode 000 on the mirrors, on every other run directory, and on the run's own `reference/` directory. No process the arm starts can read them, Gradle included. The original modes go to `arm/locks.json`, and the runner restores them when the run ends. If a run is killed first, restore them with `python3 evals/arms/run_arm.py unlock <case> <label>`.
-- **The permission callback** (`arms/policy.py`). It refuses file tools on paths under `EVAL_HOME` outside the workspace. It refuses Bash commands that name such paths, and Bash commands that reach the network (`curl`, `wget`, `gh`, `ssh`, `git fetch`/`clone`/`ls-remote`, package installs, any `http(s)://` URL).
+- **A PreToolUse hook** (`make_fence_hook` in `arms/run_arm.py`, rules in `arms/policy.py`). It checks every tool call, including Read, Grep and Glob and the calls subagents make, against the denied roots. For Bash it checks absolute paths, `~` and `$HOME` paths, and relative paths that climb with `..`, resolved against the shell's working directory and any `cd` earlier in the command. It also refuses commands that reach the network: `curl`, `wget`, `gh`, `ssh`, `git fetch`/`clone`/`ls-remote`, package installs and any `http(s)://` URL. `run.json` counts the calls the hook saw in `hook_calls`.
+- **The permission callback**, which applies the same rules to the calls that ask for permission and answers `AskUserQuestion`. It never sees Read, Grep or Glob, because those do not ask for permission. That is why the hook carries the fence.
 - **Disabled tools:** WebFetch and WebSearch.
 
-The network rule is a check on command text, not an OS barrier. An agent could get past it, for example with a language runtime's HTTP client and no literal URL in the command. `denials.jsonl` and the transcript record every command, so a slip is visible in review.
+The hook checks text, not the OS. The locks are on files the arm's own user owns, so an arm could restore their modes. A Bash command could reach a denied root through a variable other than `$HOME`, a symlink it creates, or a program that opens the path itself. A language runtime's HTTP client with no literal URL gets past the network rule. `denials.jsonl` and the transcript record every call, so a slip is visible in review. Running each arm as a separate OS user, or in a container with only the workspace and the Gradle cache mounted, would close these gaps.
+
+A fresh `CLAUDE_CONFIG_DIR` per run would also hide earlier sessions, but Claude Code ties the login to the config folder, so a fresh one starts logged out.
 
 The Claude Code sandbox is not used. Inside it, one process cannot connect to another over 127.0.0.1. Gradle's worker processes connect to the daemon that way, so no Gradle test task can run. A daemon started inside the sandbox keeps that restriction, which is why each run stops all Gradle daemons first.
 
@@ -125,7 +142,7 @@ The runner keeps the user's Claude configuration out of the run. It loads projec
 
 ### Workflow fidelity
 
-A model can read a skill and choose not to follow it. In a Haiku smoke run of the RPI arm, the model received `/praxis:research` and wrote that it skipped the research artifact and plan because the change was small. `run.json` therefore records a `workflow` trace: the skills invoked, the subagents dispatched by type, and the files in `.light/sessions/`. Count an RPI run as RPI only when that trace shows research, planning and implementation.
+A model can read a skill and choose not to follow it. In a Haiku smoke run of the RPI arm, the model received `/praxis:research` and wrote that it skipped the research artifact and plan because the change was small. `run.json` therefore records a `workflow` trace: the skills invoked, the subagents dispatched by type, and the files in `.light/sessions/`. Every RPI run counts as an RPI result, whether or not the trace shows all three phases. Dropping runs that skipped the workflow would remove the arm's failures and bias the comparison. Report the trace beside the result.
 
 ### Output
 
@@ -135,9 +152,9 @@ A model can read a skill and choose not to follow it. In a Haiku smoke run of th
 - `transcript.jsonl`, every SDK message;
 - `approvals.jsonl`, each question with its scripted answer and the reason for that answer;
 - `denials.jsonl`, each refused tool call;
-- `run.json`, with wall time, cost, turns, continuations, approvals, denials and the workflow trace.
+- `run.json`, with wall time, cost, tokens and cost per model (`model_usage_sum_of_results`), turns, continuations, approvals, denials, the calls the hook and callback saw, and the workflow trace. `results` keeps each SDK result, including its token usage.
 
-`total_cost_usd` is the SDK's client-side estimate and includes subagents. `run.json` records the cost from each result. `cost_usd_last_result` assumes each result reports the session total. `cost_usd_sum_of_results` assumes each result reports only its own query.
+`total_cost_usd` is the SDK's client-side estimate and includes subagents. Claude Code computes it from each model's token counts at list price, so it is a list-price equivalent, not a billed amount (see Cost). Each SDK result reports only its own query: a 1-turn plan prompt in the KAFKA-21366 RPI run reported 1 turn and 125 output tokens. The run's cost is therefore `cost_usd_sum_of_results`, and `model_usage_sum_of_results` splits it by model. `cost_usd_last_result` covers only the last prompt, so it matches the run's cost only when the run sent one prompt.
 
 ## How the judge scores
 
@@ -149,7 +166,7 @@ Each rubric has five dimensions scored 1 to 5, with anchors at 1, 3 and 5. Neith
 4. The result keeps the median per dimension and the spread across runs. A spread above 1 adds an `unstable:<dimension>` flag, which means that dimension's anchors need tightening.
 5. If the candidate diff adds no test files, the test-quality rubric scores 1 on every dimension, flags `no-tests` and skips the judge call.
 
-The judge runs `claude -p` in an empty temp directory with tools and MCP servers disabled. It uses structured output against a schema generated from the rubric. The model and effort default to `claude-fable-5-2` and `high`. Override them with `EVAL_JUDGE_MODEL` and `EVAL_JUDGE_EFFORT`, or with `--model` and `--effort`. Pin one value for a whole comparison. The CLI exposes no temperature setting, so repeated runs and the median absorb the variance.
+The judge runs `claude -p` in an empty temp directory with tools and MCP servers disabled. It loads project settings only, which an empty directory has none of, and sets the same `CLAUDE_CODE_DISABLE_CLAUDE_MDS` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY` switches as the arms, so `~/.claude/CLAUDE.md`, user plugins and user hooks stay out. The output records the judge's cost and its token totals. It uses structured output against a schema generated from the rubric. The model and effort default to `claude-fable-5-2` and `high`. Override them with `EVAL_JUDGE_MODEL` and `EVAL_JUDGE_EFFORT`, or with `--model` and `--effort`. Pin one value for a whole comparison. The CLI exposes no temperature setting, so repeated runs and the median absorb the variance.
 
 ## Running
 
@@ -161,7 +178,7 @@ python3 ../../judge/judge.py --rubric change-quality \
   --ticket ticket.md --candidate candidate.diff --reference reference.diff
 ```
 
-Add `--context <file>` to pass base-commit file contents. The output is JSON with per-dimension medians, spreads, evidence, the mean and the judge cost.
+Add `--context <file>` to pass base-commit file contents. The output is JSON with per-dimension medians, spreads, evidence, the mean, the judge's list-price-equivalent cost and its token totals.
 
 Print a rubric for human scorers:
 
@@ -190,7 +207,9 @@ The provider output is the candidate diff, either raw or as JSON with a `diff` k
 
 ## Cost
 
-One judge run on the smoke fixture cost about $0.25 with `claude-fable-5-2` at high effort. Real diffs and base-file context are larger. Two rubrics times 3 runs times 60 candidate diffs comes to at least 360 judge calls.
+Every cost in these docs and in `results/` is a list-price equivalent. Claude Code reports `total_cost_usd` at the end of each session. It computes that figure on the client from the session's input, output, cache-write and cache-read tokens per model, at list prices, including subagents. The arm runner and the judge record that figure as reported. It is not what a run bills. On a Claude subscription a run uses plan allowance, not per-token charges. On an API key, the Console's usage report is the billed amount, and nobody has yet compared it with this estimate. Use the figures to compare compute between arms, such as one arm spending 11 times another.
+
+One judge run on the smoke fixture cost about $0.25 with `claude-fable-5-2` at high effort. On the KAFKA-20873 diffs, without base-file context, a run cost about $0.37, and on the larger KAFKA-21366 diffs about $0.60. Two rubrics times 3 runs times 60 candidate diffs comes to at least 360 judge calls.
 
 ## Calibration
 

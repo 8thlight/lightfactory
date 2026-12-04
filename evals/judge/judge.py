@@ -204,22 +204,36 @@ def floor_result(rubric, flag):
     }
 
 
+TOKEN_FIELDS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+
+
+def add_tokens(total, usage):
+    for field in TOKEN_FIELDS:
+        total[field] = total.get(field, 0) + int((usage or {}).get(field) or 0)
+    return total
+
+
 def run_judge(rubric, ticket, candidate_diff, reference_diff, context, call, runs=DEFAULT_RUNS):
-    """Score a candidate diff. `call(prompt, schema)` returns (parsed_json, cost_usd)."""
+    """Score a candidate diff.
+
+    `call(prompt, schema)` returns (parsed_json, cost_usd) or
+    (parsed_json, cost_usd, usage), where usage holds token counts.
+    """
     candidate = blind_diff(candidate_diff)
     if rubric.get("requires_tests") and not test_paths_in_diff(candidate):
         return floor_result(rubric, "no-tests")
 
     prompt = render_prompt(rubric, ticket, candidate, reference_diff, context)
     schema = build_schema(rubric)
-    valid, invalid, cost = [], [], 0.0
+    valid, invalid, cost, tokens = [], [], 0.0, add_tokens({}, None)
     for _ in range(runs):
         try:
-            run, run_cost = call(prompt, schema)
+            run, run_cost, *usage = call(prompt, schema)
         except JudgeError as e:
             invalid.append([str(e)])
             continue
         cost += run_cost
+        add_tokens(tokens, usage[0] if usage else None)
         errors = validate_run(rubric, run)
         if errors:
             invalid.append(errors)
@@ -237,10 +251,23 @@ def run_judge(rubric, ticket, candidate_diff, reference_diff, context, call, run
         "valid_runs": len(valid),
         "invalid_runs": invalid,
         "cost_usd": round(cost, 4),
+        "tokens": tokens,
     }
 
 
 # Claude CLI
+
+# Keeps the user's Claude configuration out of the judge, as the arm runner
+# does for arms. Without the first variable, ~/.claude/CLAUDE.md loads.
+CLEAN_ENV = {
+    "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
+}
+
+
+def judge_env():
+    return {**os.environ, **CLEAN_ENV}
 
 
 def cli_args(model, effort, schema):
@@ -250,6 +277,9 @@ def cli_args(model, effort, schema):
         "--model", model,
         "--effort", effort,
         "--tools", "",
+        # Project settings only, from an empty working directory: no user
+        # settings, so no user plugins or hooks.
+        "--setting-sources", "project",
         "--strict-mcp-config",
         "--no-session-persistence",
         "--output-format", "json",
@@ -266,7 +296,7 @@ def parse_cli_output(stdout):
         raise JudgeError(f"claude returned an error: {data.get('result')}")
     if data.get("structured_output") is None:
         raise JudgeError(f"claude returned no structured_output: {str(data.get('result'))[:200]}")
-    return data["structured_output"], data.get("total_cost_usd", 0.0)
+    return data["structured_output"], data.get("total_cost_usd", 0.0), data.get("usage") or {}
 
 
 def make_claude_call(model=DEFAULT_MODEL, effort=DEFAULT_EFFORT):
@@ -280,6 +310,7 @@ def make_claude_call(model=DEFAULT_MODEL, effort=DEFAULT_EFFORT):
                     capture_output=True,
                     text=True,
                     cwd=cwd,
+                    env=judge_env(),
                     timeout=CALL_TIMEOUT_SECONDS,
                 )
             except subprocess.TimeoutExpired as e:

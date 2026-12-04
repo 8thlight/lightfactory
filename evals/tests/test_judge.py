@@ -252,7 +252,29 @@ def test_parse_cli_output_reads_structured_output_and_cost():
     stdout = json.dumps(
         {"is_error": False, "structured_output": {"scores": {}}, "total_cost_usd": 0.5}
     )
-    assert judge.parse_cli_output(stdout) == ({"scores": {}}, 0.5)
+    assert judge.parse_cli_output(stdout) == ({"scores": {}}, 0.5, {})
+
+
+def test_parse_cli_output_returns_token_usage():
+    stdout = json.dumps({"is_error": False, "structured_output": {}, "total_cost_usd": 0.5,
+                         "usage": {"input_tokens": 10, "output_tokens": 3}})
+    assert judge.parse_cli_output(stdout)[2] == {"input_tokens": 10, "output_tokens": 3}
+
+
+def test_judge_sums_tokens_across_runs():
+    usage = {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 5}
+    result = judge.run_judge(change_rubric(), "t", DIFF, DIFF, None,
+                             lambda prompt, schema: (run_with(uniform(4)), 0.1, usage), runs=3)
+    assert result["tokens"] == {"input_tokens": 300, "output_tokens": 60,
+                                "cache_creation_input_tokens": 0, "cache_read_input_tokens": 15}
+
+
+def test_judge_env_keeps_user_claude_config_out(monkeypatch):
+    monkeypatch.setenv("PATH", "/usr/bin")
+    env = judge.judge_env()
+    assert env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] == "1"
+    assert env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
+    assert env["PATH"] == "/usr/bin"
 
 
 def test_parse_cli_output_rejects_error_results():
@@ -274,4 +296,5 @@ def test_cli_args_pin_model_effort_and_disable_tools():
     assert args[args.index("--effort") + 1] == "high"
     assert args[args.index("--tools") + 1] == ""
     assert "--strict-mcp-config" in args
+    assert args[args.index("--setting-sources") + 1] == "project"
     assert json.loads(args[args.index("--json-schema") + 1]) == {"type": "object"}
