@@ -1,0 +1,1055 @@
+diff --git a/clients/src/main/java/org/apache/kafka/clients/admin/KafkaAdminClient.java b/clients/src/main/java/org/apache/kafka/clients/admin/KafkaAdminClient.java
+index 6a2e303..582065d 100644
+--- a/clients/src/main/java/org/apache/kafka/clients/admin/KafkaAdminClient.java
++++ b/clients/src/main/java/org/apache/kafka/clients/admin/KafkaAdminClient.java
+@@ -3624,10 +3624,11 @@ public class KafkaAdminClient extends AdminClient {
+                                 .map(GroupState::toString)
+                                 .collect(Collectors.toList());
+                             return new ListGroupsRequest.Builder(new ListGroupsRequestData()
+                                 .setTypesFilter(groupTypes)
+                                 .setStatesFilter(groupStates)
++                                .setRequireCommittedOffsets(options.requireCommittedOffsets())
+                             );
+                         }
+ 
+                         private void maybeAddGroup(ListGroupsResponseData.ListedGroup group) {
+                             String protocolType = group.protocolType();
+diff --git a/clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java b/clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java
+index 76d7128..347a8da 100644
+--- a/clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java
++++ b/clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java
+@@ -31,10 +31,11 @@ import java.util.Set;
+ public class ListGroupsOptions extends AbstractOptions<ListGroupsOptions> {
+ 
+     private Set<GroupState> groupStates = Set.of();
+     private Set<GroupType> types = Set.of();
+     private Set<String> protocolTypes = Set.of();
++    private boolean requireCommittedOffsets = false;
+ 
+     /**
+      * Only consumer groups will be returned by listGroups().
+      * This operation sets filters on group type and protocol type which select consumer groups.
+      */
+@@ -88,10 +89,20 @@ public class ListGroupsOptions extends AbstractOptions<ListGroupsOptions> {
+     public ListGroupsOptions withTypes(Set<GroupType> types) {
+         this.types = (types == null || types.isEmpty()) ? Set.of() : Set.copyOf(types);
+         return this;
+     }
+ 
++    /**
++     * If set to true, only groups that have at least one committed offset will be returned by listGroups().
++     * Otherwise, groups are returned whether or not they have committed offsets.
++     * This operation is supported by brokers with version 4.5.0 or later.
++     */
++    public ListGroupsOptions requireCommittedOffsets(boolean requireCommittedOffsets) {
++        this.requireCommittedOffsets = requireCommittedOffsets;
++        return this;
++    }
++
+     /**
+      * Returns the list of group states that are requested or empty if no states have been specified.
+      */
+     public Set<GroupState> groupStates() {
+         return groupStates;
+@@ -108,6 +119,13 @@ public class ListGroupsOptions extends AbstractOptions<ListGroupsOptions> {
+      * Returns the list of group types that are requested or empty if no types have been specified.
+      */
+     public Set<GroupType> types() {
+         return types;
+     }
++
++    /**
++     * Returns true if only groups with committed offsets are requested.
++     */
++    public boolean requireCommittedOffsets() {
++        return requireCommittedOffsets;
++    }
+ }
+diff --git a/clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java b/clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java
+index adb076c..5e57074 100644
+--- a/clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java
++++ b/clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java
+@@ -48,10 +48,13 @@ public class ListGroupsRequest extends AbstractRequest {
+         @Override
+         public ListGroupsRequest build(short version) {
+             if (!data.statesFilter().isEmpty() && version < 4) {
+                 throw new UnsupportedProtocolFieldException("StatesFilter", apiKey().name(), version, 4);
+             }
++            if (data.requireCommittedOffsets() && version < 6) {
++                throw new UnsupportedProtocolFieldException("RequireCommittedOffsets", apiKey().name(), version, 6);
++            }
+             if (!data.typesFilter().isEmpty() && version < 5) {
+                 // Types filter is supported by brokers with version 3.8.0 or later. Older brokers only support
+                 // classic groups, so listing consumer groups on an older broker does not need to use a types filter.
+                 // If the types filter is only for consumer and classic, or just classic groups, it can be safely omitted.
+                 // This allows a modern admin client to list consumer groups on older brokers in a straightforward way.
+diff --git a/clients/src/main/resources/common/message/ListGroupsRequest.json b/clients/src/main/resources/common/message/ListGroupsRequest.json
+index e6dd338..3568fca 100644
+--- a/clients/src/main/resources/common/message/ListGroupsRequest.json
++++ b/clients/src/main/resources/common/message/ListGroupsRequest.json
+@@ -23,18 +23,22 @@
+   // Version 3 is the first flexible version.
+   //
+   // Version 4 adds the StatesFilter field (KIP-518).
+   //
+   // Version 5 adds the TypesFilter field (KIP-848).
+-  "validVersions": "0-5",
++  //
++  // Version 6 adds the RequireCommittedOffsets field (KIP-1388).
++  "validVersions": "0-6",
+   "flexibleVersions": "3+",
+   "headerVersions": {
+     "0-2": "1",
+     "3+": "2"
+   },
+   "fields": [
+     { "name": "StatesFilter", "type": "[]string", "versions": "4+",
+       "about": "The states of the groups we want to list. If empty, all groups are returned with their state." },
+     { "name": "TypesFilter", "type": "[]string", "versions": "5+",
+-      "about": "The types of the groups we want to list. If empty, all groups are returned with their type." }
++      "about": "The types of the groups we want to list. If empty, all groups are returned with their type." },
++    { "name": "RequireCommittedOffsets", "type": "bool", "versions": "6+", "default": "false",
++      "about": "If true, only groups that have at least one committed offset are returned. If false, groups are returned whether or not they have committed offsets." }
+   ]
+ }
+diff --git a/clients/src/main/resources/common/message/ListGroupsResponse.json b/clients/src/main/resources/common/message/ListGroupsResponse.json
+index b533b45..617d6e5 100644
+--- a/clients/src/main/resources/common/message/ListGroupsResponse.json
++++ b/clients/src/main/resources/common/message/ListGroupsResponse.json
+@@ -25,11 +25,13 @@
+   // Version 3 is the first flexible version.
+   //
+   // Version 4 adds the GroupState field (KIP-518).
+   //
+   // Version 5 adds the GroupType field (KIP-848).
+-  "validVersions": "0-5",
++  //
++  // Version 6 is the same as version 5 (KIP-1388).
++  "validVersions": "0-6",
+   "flexibleVersions": "3+",
+   "headerVersions": {
+     "0-2": "0",
+     "3+": "1"
+   },
+diff --git a/clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java b/clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java
+index 030b6c3..a2e1dc9 100644
+--- a/clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java
++++ b/clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java
+@@ -389,10 +389,106 @@ public class KafkaAdminClientConsumerGroupTest extends KafkaAdminClientTestBase
+             assertEquals(expected, listing);
+             assertEquals(0, result.errors().get().size());
+         }
+     }
+ 
++    @Test
++    public void testListGroupsSendsRequireCommittedOffsets() throws Exception {
++        try (AdminClientUnitTestEnv env = new AdminClientUnitTestEnv(mockCluster(1, 0))) {
++            env.kafkaClient().setNodeApiVersions(NodeApiVersions.create());
++
++            env.kafkaClient().prepareResponse(prepareMetadataResponse(env.cluster(), Errors.NONE));
++            env.kafkaClient().prepareResponseFrom(
++                expectListGroupsRequestWithRequireCommittedOffsets(true),
++                new ListGroupsResponse(new ListGroupsResponseData()
++                    .setErrorCode(Errors.NONE.code())
++                    .setGroups(List.of(
++                        new ListGroupsResponseData.ListedGroup()
++                            .setGroupId("group-1")
++                            .setProtocolType(ConsumerProtocol.PROTOCOL_TYPE)
++                            .setGroupState("Stable")))),
++                env.cluster().nodeById(0));
++
++            ListGroupsResult result = env.adminClient().listGroups(new ListGroupsOptions().requireCommittedOffsets(true));
++            assertEquals(1, result.all().get().size());
++
++            // Without the option the flag is false.
++            env.kafkaClient().prepareResponse(prepareMetadataResponse(env.cluster(), Errors.NONE));
++            env.kafkaClient().prepareResponseFrom(
++                expectListGroupsRequestWithRequireCommittedOffsets(false),
++                new ListGroupsResponse(new ListGroupsResponseData()
++                    .setErrorCode(Errors.NONE.code())
++                    .setGroups(List.of(
++                        new ListGroupsResponseData.ListedGroup()
++                            .setGroupId("group-2")
++                            .setProtocolType(ConsumerProtocol.PROTOCOL_TYPE)
++                            .setGroupState("Stable")))),
++                env.cluster().nodeById(0));
++
++            result = env.adminClient().listGroups(new ListGroupsOptions());
++            assertEquals(1, result.all().get().size());
++        }
++    }
++
++    @Test
++    public void testListGroupsRequireCommittedOffsetsOlderBrokerVersion() {
++        ApiVersion listGroupV5 = new ApiVersion()
++            .setApiKey(ApiKeys.LIST_GROUPS.id)
++            .setMinVersion((short) 0)
++            .setMaxVersion((short) 5);
++        try (AdminClientUnitTestEnv env = new AdminClientUnitTestEnv(mockCluster(1, 0))) {
++            env.kafkaClient().setNodeApiVersions(NodeApiVersions.create(List.of(listGroupV5)));
++
++            env.kafkaClient().prepareResponse(prepareMetadataResponse(env.cluster(), Errors.NONE));
++
++            // MockClient only builds the request while matching a prepared response. Prepare one so
++            // build(5) runs and the real request builder rejects the flag at v5. The response itself is
++            // never delivered, because the builder throws first.
++            env.kafkaClient().prepareResponse(
++                request -> request instanceof ListGroupsRequest,
++                new ListGroupsResponse(new ListGroupsResponseData()));
++
++            ListGroupsResult result = env.adminClient().listGroups(new ListGroupsOptions().requireCommittedOffsets(true));
++            TestUtils.assertFutureThrows(UnsupportedVersionException.class, result.all());
++        }
++    }
++
++    @Test
++    public void testListGroupsRequireCommittedOffsetsUnsupportedOnOneNode() throws Exception {
++        try (AdminClientUnitTestEnv env = new AdminClientUnitTestEnv(mockCluster(2, 0))) {
++            env.kafkaClient().setNodeApiVersions(NodeApiVersions.create());
++
++            env.kafkaClient().prepareResponse(prepareMetadataResponse(env.cluster(), Errors.NONE));
++
++            env.kafkaClient().prepareResponseFrom(
++                expectListGroupsRequestWithRequireCommittedOffsets(true),
++                new ListGroupsResponse(new ListGroupsResponseData()
++                    .setErrorCode(Errors.NONE.code())
++                    .setGroups(List.of(
++                        new ListGroupsResponseData.ListedGroup()
++                            .setGroupId("group-1")
++                            .setProtocolType(ConsumerProtocol.PROTOCOL_TYPE)
++                            .setGroupState("Stable")))),
++                env.cluster().nodeById(1));
++            // Node-less: applies to the request sent to the other node (node 0).
++            env.kafkaClient().prepareUnsupportedVersionResponse(
++                expectListGroupsRequestWithRequireCommittedOffsets(true));
++
++            ListGroupsResult result = env.adminClient().listGroups(new ListGroupsOptions().requireCommittedOffsets(true));
++
++            Collection<Throwable> errors = result.errors().get();
++            assertEquals(1, errors.size());
++            assertInstanceOf(UnsupportedVersionException.class, errors.iterator().next());
++
++            Collection<GroupListing> valid = result.valid().get();
++            assertEquals(1, valid.size());
++            assertEquals("group-1", valid.iterator().next().groupId());
++
++            TestUtils.assertFutureThrows(UnsupportedVersionException.class, result.all());
++        }
++    }
++
+     @Test
+     public void testListGroupsWithTypesOlderBrokerVersion() throws Exception {
+         ApiVersion listGroupV4 = new ApiVersion()
+             .setApiKey(ApiKeys.LIST_GROUPS.id)
+             .setMinVersion((short) 0)
+@@ -3183,10 +3279,15 @@ public class KafkaAdminClientConsumerGroupTest extends KafkaAdminClientTestBase
+             TestUtils.assertFutureThrows(GroupAuthorizationException.class, errorResult.all());
+             TestUtils.assertFutureThrows(GroupAuthorizationException.class, errorResult.partitionResult(tp1));
+         }
+     }
+ 
++    private MockClient.RequestMatcher expectListGroupsRequestWithRequireCommittedOffsets(boolean expected) {
++        return body -> body instanceof ListGroupsRequest
++            && ((ListGroupsRequest) body).data().requireCommittedOffsets() == expected;
++    }
++
+     private MockClient.RequestMatcher expectListGroupsRequestWithFilters(
+         Set<String> expectedStates,
+         Set<String> expectedTypes
+     ) {
+         return body -> {
+diff --git a/clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java b/clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java
+index 6b5e81a..14aaa5a 100644
+--- a/clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java
++++ b/clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java
+@@ -23,10 +23,12 @@ import org.apache.kafka.common.GroupType;
+ import org.junit.jupiter.api.Test;
+ 
+ import java.util.Set;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertSame;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ public class ListGroupsOptionsTest {
+     @Test
+     public void testForConsumerGroups() {
+@@ -119,6 +121,28 @@ public class ListGroupsOptionsTest {
+ 
+         Set<GroupType> groupTypes = Set.of(GroupType.values());
+         options = new ListGroupsOptions().withTypes(groupTypes);
+         assertEquals(groupTypes, options.types());
+     }
+-}
+\ No newline at end of file
++
++    @Test
++    public void testRequireCommittedOffsetsDefaultsToFalse() {
++        assertFalse(new ListGroupsOptions().requireCommittedOffsets());
++    }
++
++    @Test
++    public void testRequireCommittedOffsetsSetter() {
++        ListGroupsOptions options = new ListGroupsOptions();
++        assertSame(options, options.requireCommittedOffsets(true));
++        assertTrue(options.requireCommittedOffsets());
++        assertSame(options, options.requireCommittedOffsets(false));
++        assertFalse(options.requireCommittedOffsets());
++    }
++
++    @Test
++    public void testRequireCommittedOffsetsKeepsConsumerGroupFilters() {
++        ListGroupsOptions options = ListGroupsOptions.forConsumerGroups().requireCommittedOffsets(true);
++        assertTrue(options.requireCommittedOffsets());
++        assertEquals(Set.of(GroupType.CONSUMER, GroupType.CLASSIC), options.types());
++        assertEquals(Set.of("", ConsumerProtocol.PROTOCOL_TYPE), options.protocolTypes());
++    }
++}
+diff --git a/clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java b/clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java
+index bf2b3f4..d45a7f5 100644
+--- a/clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java
++++ b/clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java
+@@ -16,10 +16,11 @@
+  */
+ package org.apache.kafka.common.requests;
+ 
+ import org.apache.kafka.common.ElectionType;
+ import org.apache.kafka.common.GroupState;
++import org.apache.kafka.common.GroupType;
+ import org.apache.kafka.common.IsolationLevel;
+ import org.apache.kafka.common.Node;
+ import org.apache.kafka.common.TopicIdPartition;
+ import org.apache.kafka.common.TopicPartition;
+ import org.apache.kafka.common.Uuid;
+@@ -862,10 +863,57 @@ public class RequestResponseTest {
+         ListGroupsRequestData data = new ListGroupsRequestData()
+                 .setStatesFilter(singletonList(GroupState.STABLE.name()));
+         assertThrows(UnsupportedVersionException.class, () -> new ListGroupsRequest.Builder(data).build((short) 3));
+     }
+ 
++    @Test
++    public void testListGroupRequestRequireCommittedOffsetsFailsBelowV6() {
++        ListGroupsRequestData data = new ListGroupsRequestData().setRequireCommittedOffsets(true);
++        for (short version = 0; version <= 5; version++) {
++            final short v = version;
++            UnsupportedProtocolFieldException e = assertThrows(UnsupportedProtocolFieldException.class,
++                () -> new ListGroupsRequest.Builder(data).build(v), "version " + v);
++            assertTrue(e.getMessage().contains("RequireCommittedOffsets"), e.getMessage());
++        }
++    }
++
++    @Test
++    public void testListGroupRequestRequireCommittedOffsetsRoundTripsAtV6() {
++        ListGroupsRequestData data = new ListGroupsRequestData().setRequireCommittedOffsets(true);
++        ListGroupsRequest request = new ListGroupsRequest.Builder(data).build((short) 6);
++        ByteBufferAccessor buffer = request.serialize();
++        ListGroupsRequest parsed = (ListGroupsRequest) AbstractRequest.parseRequest(
++            ApiKeys.LIST_GROUPS, (short) 6, buffer).request;
++        assertTrue(parsed.data().requireCommittedOffsets());
++    }
++
++    @Test
++    public void testListGroupRequestRequireCommittedOffsetsNotBypassedByTypesFilterDowngrade() {
++        List<List<String>> filters = List.of(
++            List.of(GroupType.CLASSIC.toString(), GroupType.CONSUMER.toString()),
++            List.of(GroupType.CLASSIC.toString()));
++        for (List<String> filter : filters) {
++            for (short version = 3; version <= 4; version++) {
++                final short v = version;
++                ListGroupsRequestData data = new ListGroupsRequestData()
++                    .setRequireCommittedOffsets(true)
++                    .setTypesFilter(filter);
++                UnsupportedProtocolFieldException e = assertThrows(UnsupportedProtocolFieldException.class,
++                    () -> new ListGroupsRequest.Builder(data).build(v), filter + " v" + v);
++                assertTrue(e.getMessage().contains("RequireCommittedOffsets"), e.getMessage());
++            }
++        }
++    }
++
++    @Test
++    public void testListGroupRequestTypesFilterDowngradeStillWorksWithoutRequireCommittedOffsets() {
++        ListGroupsRequestData data = new ListGroupsRequestData()
++            .setTypesFilter(List.of(GroupType.CLASSIC.toString(), GroupType.CONSUMER.toString()));
++        ListGroupsRequest request = new ListGroupsRequest.Builder(data).build((short) 4);
++        assertTrue(request.data().typesFilter().isEmpty());
++    }
++
+     @Test
+     public void testInvalidApiVersionsRequest() {
+         testInvalidCase("java@apache_kafka", "0.0.0-SNAPSHOT");
+         testInvalidCase("apache-kafka-java", "0.0.0@java");
+         testInvalidCase("-apache-kafka-java", "0.0.0");
+@@ -2358,10 +2406,12 @@ public class RequestResponseTest {
+ 
+     private ListGroupsRequest createListGroupsRequest(short version) {
+         ListGroupsRequestData data = new ListGroupsRequestData();
+         if (version >= 4)
+             data.setStatesFilter(singletonList("Stable"));
++        if (version >= 6)
++            data.setRequireCommittedOffsets(true);
+         return new ListGroupsRequest.Builder(data).build(version);
+     }
+ 
+     private ListGroupsResponse createListGroupsResponse(short version) {
+         ListGroupsResponseData.ListedGroup group = new ListGroupsResponseData.ListedGroup()
+diff --git a/core/.light/red-gate-main-P4-broker-integration.log b/core/.light/red-gate-main-P4-broker-integration.log
+new file mode 100644
+index 0000000..999acf2
+--- /dev/null
++++ b/core/.light/red-gate-main-P4-broker-integration.log
+@@ -0,0 +1 @@
++(eval):238: no such file or directory: ./gradlew
+diff --git a/core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala b/core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala
+index f350dc8..e1ec499 100644
+--- a/core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala
++++ b/core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala
+@@ -2334,10 +2334,70 @@ class AuthorizerIntegrationTest extends AbstractAuthorizerIntegrationTest {
+     assertEquals(List(), listGroupResult.errors().get().asScala.toList)
+     assertEquals(List(), listGroupResult.all().get().asScala.toList)
+     otherConsumer.close()
+   }
+ 
++  @ParameterizedTest(name = TestInfoUtils.TestWithParameterizedGroupProtocolNames)
++  @MethodSource(Array("getTestGroupProtocolParametersAll"))
++  def testListGroupApiRequireCommittedOffsetsWithAcls(groupProtocol: String): Unit = {
++    createTopicWithBrokerPrincipal(topic)
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, WRITE, ALLOW)), topicResource)
++    val producer = createProducer()
++    sendRecords(producer, numRecords = 1, tp)
++
++    // group and group2 commit offsets. group3 has an active member that never commits.
++    val group2 = "other group"
++    val group3 = "idle group"
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, READ, ALLOW)), groupResource)
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, READ, ALLOW)), new ResourcePattern(GROUP, group2, LITERAL))
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, READ, ALLOW)), new ResourcePattern(GROUP, group3, LITERAL))
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, READ, ALLOW)), topicResource)
++
++    val consumer = createConsumer()
++    consumer.subscribe(util.Set.of(topic))
++    consumeRecords(consumer)
++    consumer.commitSync(java.util.Map.of(tp, new OffsetAndMetadata(1, "")))
++
++    val otherConsumerProps = new Properties
++    otherConsumerProps.put(ConsumerConfig.GROUP_ID_CONFIG, group2)
++    val otherConsumer = createConsumer(configOverrides = otherConsumerProps)
++    otherConsumer.subscribe(util.Set.of(topic))
++    consumeRecords(otherConsumer)
++    otherConsumer.commitSync(java.util.Map.of(tp, new OffsetAndMetadata(1, "")))
++
++    val idleConsumerProps = new Properties
++    idleConsumerProps.put(ConsumerConfig.GROUP_ID_CONFIG, group3)
++    idleConsumerProps.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false")
++    val idleConsumer = createConsumer(configOverrides = idleConsumerProps)
++    idleConsumer.subscribe(util.Set.of(topic))
++    consumeRecords(idleConsumer)
++
++    val adminClient = createAdminClient()
++    val options = ListGroupsOptions.forConsumerGroups().requireCommittedOffsets(true)
++
++    // cluster describe sees all groups with committed offsets, and none without.
++    removeAllClientAcls()
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, DESCRIBE, ALLOW)), clusterResource)
++    assertEquals(Set(group, group2), adminClient.listGroups(options).all().get().asScala.map(_.groupId()).toSet)
++    assertEquals(Set(group, group2, group3), adminClient.listGroups(ListGroupsOptions.forConsumerGroups()).all().get().asScala.map(_.groupId()).toSet)
++
++    // describe on a subset of groups yields only the committing groups in that subset.
++    removeAllClientAcls()
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, DESCRIBE, ALLOW)), groupResource)
++    addAndVerifyAcls(Set(new AccessControlEntry(clientPrincipalString, WILDCARD_HOST, DESCRIBE, ALLOW)), new ResourcePattern(GROUP, group3, LITERAL))
++    assertEquals(Set(group), adminClient.listGroups(options).all().get().asScala.map(_.groupId()).toSet)
++    assertEquals(Set(group, group3), adminClient.listGroups(ListGroupsOptions.forConsumerGroups()).all().get().asScala.map(_.groupId()).toSet)
++
++    // no describe access lists nothing.
++    removeAllClientAcls()
++    val result = adminClient.listGroups(options)
++    assertEquals(List(), result.errors().get().asScala.toList)
++    assertEquals(List(), result.all().get().asScala.toList)
++    otherConsumer.close()
++    idleConsumer.close()
++  }
++
+   @ParameterizedTest(name = TestInfoUtils.TestWithParameterizedGroupProtocolNames)
+   @MethodSource(Array("getTestGroupProtocolParametersAll"))
+   def testDeleteGroupApiWithDeleteGroupAcl(groupProtocol: String): Unit = {
+     createTopicWithBrokerPrincipal(topic)
+ 
+diff --git a/core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala b/core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala
+index 4f4939d..12b0fb1 100644
+--- a/core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala
++++ b/core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala
+@@ -2026,10 +2026,65 @@ class PlaintextAdminIntegrationTest extends BaseAdminIntegrationTest {
+       Utils.closeQuietly(streamsGroup, "streamsGroup")
+       Utils.closeQuietly(client, "adminClient")
+     }
+   }
+ 
++  @Test
++  def testListGroupsRequireCommittedOffsets(): Unit = {
++    val committingGroupId = "committing_group_id"
++    val idleGroupId = "idle_group_id"
++    val testTopicName = "test_topic"
++
++    client = Admin.create(createConfig)
++    client.createTopics(util.Set.of(new NewTopic(testTopicName, 1, 1.toShort))).all().get()
++    waitForTopics(client, List(testTopicName), List())
++    val topicPartition = new TopicPartition(testTopicName, 0)
++
++    consumerConfig.put(ConsumerConfig.GROUP_PROTOCOL_CONFIG, GroupProtocol.CONSUMER.name)
++    consumerConfig.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false")
++
++    val committingConfig = new Properties(consumerConfig)
++    committingConfig.put(ConsumerConfig.GROUP_ID_CONFIG, committingGroupId)
++    val committingConsumer = createConsumer(configOverrides = committingConfig)
++
++    val idleConfig = new Properties(consumerConfig)
++    idleConfig.put(ConsumerConfig.GROUP_ID_CONFIG, idleGroupId)
++    val idleConsumer = createConsumer(configOverrides = idleConfig)
++
++    try {
++      committingConsumer.subscribe(util.Set.of(testTopicName))
++      idleConsumer.subscribe(util.Set.of(testTopicName))
++
++      TestUtils.waitUntilTrue(() => {
++        committingConsumer.poll(JDuration.ofMillis(100))
++        idleConsumer.poll(JDuration.ofMillis(100))
++        val ids = client.listGroups(ListGroupsOptions.forConsumerGroups()).all().get().asScala.map(_.groupId()).toSet
++        ids.contains(committingGroupId) && ids.contains(idleGroupId)
++      }, "Expected both consumer groups to be listed")
++
++      committingConsumer.commitSync(util.Map.of(topicPartition, new OffsetAndMetadata(0L)))
++
++      TestUtils.waitUntilTrue(() => {
++        idleConsumer.poll(JDuration.ofMillis(100))
++        val ids = client.listGroups(ListGroupsOptions.forConsumerGroups().requireCommittedOffsets(true))
++          .all().get().asScala.map(_.groupId()).toSet
++        ids == Set(committingGroupId)
++      }, "Expected only the group with committed offsets to be listed")
++
++      val allIds = client.listGroups(ListGroupsOptions.forConsumerGroups()).all().get().asScala.map(_.groupId()).toSet
++      assertEquals(Set(committingGroupId, idleGroupId), allIds)
++
++      val explicitFalseIds = client.listGroups(ListGroupsOptions.forConsumerGroups().requireCommittedOffsets(false))
++        .all().get().asScala.map(_.groupId()).toSet
++      assertEquals(Set(committingGroupId, idleGroupId), explicitFalseIds)
++    } finally {
++      Utils.closeQuietly(committingConsumer, "committingConsumer")
++      Utils.closeQuietly(idleConsumer, "idleConsumer")
++      Utils.closeQuietly(client, "adminClient")
++    }
++  }
++
+   @ParameterizedTest(name = TestInfoUtils.TestWithParameterizedGroupProtocolNames)
+   @MethodSource(Array("getTestGroupProtocolParametersClassicGroupProtocolOnly"))
+   def testDescribeClassicGroups(groupProtocol: String): Unit = {
+     val classicGroupId = "classic_group_id"
+     val simpleGroupId = "simple_group_id"
+diff --git a/core/src/test/scala/unit/kafka/server/GroupCoordinatorBaseRequestTest.scala b/core/src/test/scala/unit/kafka/server/GroupCoordinatorBaseRequestTest.scala
+index fec37b5..bd66573 100644
+--- a/core/src/test/scala/unit/kafka/server/GroupCoordinatorBaseRequestTest.scala
++++ b/core/src/test/scala/unit/kafka/server/GroupCoordinatorBaseRequestTest.scala
+@@ -719,16 +719,18 @@ class GroupCoordinatorBaseRequestTest(cluster: ClusterInstance) {
+   }
+ 
+   protected def listGroups(
+     statesFilter: List[String],
+     typesFilter: List[String],
+-    version: Short = ApiKeys.LIST_GROUPS.latestVersion(isUnstableApiEnabled)
++    version: Short = ApiKeys.LIST_GROUPS.latestVersion(isUnstableApiEnabled),
++    requireCommittedOffsets: Boolean = false
+   ): List[ListGroupsResponseData.ListedGroup] = {
+     val request = new ListGroupsRequest.Builder(
+       new ListGroupsRequestData()
+         .setStatesFilter(statesFilter.asJava)
+         .setTypesFilter(typesFilter.asJava)
++        .setRequireCommittedOffsets(requireCommittedOffsets)
+     ).build(version)
+ 
+     val response = connectAndReceive[ListGroupsResponse](request)
+ 
+     response.data.groups.asScala.toList
+diff --git a/core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala b/core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala
+index e5df28c..aed71d1 100644
+--- a/core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala
++++ b/core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala
+@@ -228,6 +228,78 @@ class ListGroupsRequestTest(cluster: ClusterInstance) extends GroupCoordinatorBa
+           version = version.toShort
+         )
+       )
+     }
+   }
++
++  @ClusterTest
++  def testListGroupsRequireCommittedOffsetsWithNewConsumerGroupProtocol(): Unit = {
++    testListGroupsRequireCommittedOffsets(true)
++  }
++
++  @ClusterTest
++  def testListGroupsRequireCommittedOffsetsWithOldConsumerGroupProtocol(): Unit = {
++    testListGroupsRequireCommittedOffsets(false)
++  }
++
++  private def testListGroupsRequireCommittedOffsets(useNewProtocol: Boolean): Unit = {
++    createOffsetsTopic()
++    val topicId = createTopic(topic = "foo", numPartitions = 3)
++
++    // Both groups have an active member. Only grp-commit commits an offset.
++    val (committerMemberId, committerEpoch) = joinConsumerGroup("grp-commit", useNewProtocol)
++    joinConsumerGroup("grp-nocommit", useNewProtocol)
++
++    commitOffset(
++      groupId = "grp-commit",
++      memberId = committerMemberId,
++      memberEpoch = committerEpoch,
++      topic = "foo",
++      topicId = topicId,
++      partition = 0,
++      offset = 100L,
++      expectedError = Errors.NONE
++    )
++
++    for (version <- 6 to ApiKeys.LIST_GROUPS.latestVersion(isUnstableApiEnabled)) {
++      assertEquals(
++        Set("grp-commit"),
++        listGroups(
++          statesFilter = List.empty,
++          typesFilter = List.empty,
++          version = version.toShort,
++          requireCommittedOffsets = true
++        ).map(_.groupId).toSet
++      )
++
++      assertEquals(
++        Set("grp-commit", "grp-nocommit"),
++        listGroups(
++          statesFilter = List.empty,
++          typesFilter = List.empty,
++          version = version.toShort
++        ).map(_.groupId).toSet
++      )
++
++      // The flag is ANDed with the type filter.
++      assertEquals(
++        Set("grp-commit"),
++        listGroups(
++          statesFilter = List.empty,
++          typesFilter = List(if (useNewProtocol) Group.GroupType.CONSUMER.toString else Group.GroupType.CLASSIC.toString),
++          version = version.toShort,
++          requireCommittedOffsets = true
++        ).map(_.groupId).toSet
++      )
++
++      assertEquals(
++        List.empty,
++        listGroups(
++          statesFilter = List.empty,
++          typesFilter = List(if (useNewProtocol) Group.GroupType.CLASSIC.toString else Group.GroupType.CONSUMER.toString),
++          version = version.toShort,
++          requireCommittedOffsets = true
++        )
++      )
++    }
++  }
+ }
+diff --git a/docs/getting-started/upgrade.md b/docs/getting-started/upgrade.md
+index 375fd06..9e63dfa 100644
+--- a/docs/getting-started/upgrade.md
++++ b/docs/getting-started/upgrade.md
+@@ -33,10 +33,11 @@ type: docs
+ ### Notable changes in 4.5.0
+ 
+   * The broker-side OAUTHBEARER JWT validator now fails at startup when `sasl.oauthbearer.jwt.validator.class` is set to `org.apache.kafka.common.security.oauthbearer.ClientJwtValidator`, because that validator does not verify JWT signatures. Use `org.apache.kafka.common.security.oauthbearer.BrokerJwtValidator` or another signature-verifying validator on brokers instead.
+   * `ssl.principal.mapping.rules` now builds the principal name from the same full match that is used to check the rule. Previously, a rule that is not anchored with both `^` and `$`, or that uses alternation, could build the name from a shorter match or apply the replacement twice. For example, `RULE:CN=(.*?),OU=(.*?)/$1/` mapped `CN=bob,OU=eng` to `bobeng` instead of `bob`. Rules anchored with `^` and `$`, such as the documented examples, are not affected. If you use such rules, check that ACLs, quotas and `super.users` refer to the corrected principal names before upgrading.
+   * The `ConsumerRebalanceListener` interface and the `Consumer#subscribe` overloads that accept it are deprecated and will be removed in Kafka 5.0. Implement `RebalanceListener` instead, whose callbacks receive a `RebalanceConsumer` exposing the operations that are safe to call during a rebalance, and register it with `Consumer#setRebalanceListener` before subscribing. For further details, please refer to [KIP-1306](https://cwiki.apache.org/confluence/spaces/KAFKA/pages/406623733/KIP-1306+Extend+ConsumerRebalanceListener+with+Consumer-Aware+methods).
++  * `Admin#listGroups` has a new `ListGroupsOptions#requireCommittedOffsets` option. When set, only groups with at least one committed offset are returned, so offset-replication tools can skip groups that have never committed. The option requires brokers running 4.5.0 or later (ListGroups v6). Against older brokers, the request to that broker fails with `UnsupportedVersionException`, which is reported via `ListGroupsResult#errors()` and causes `ListGroupsResult#all()` to fail. For further details, please refer to [KIP-1388](TODO).
+ 
+ ## Upgrading to 4.4.0
+ 
+ ### Upgrading Servers to 4.4.0 from any version 3.3.x through 4.3.0
+ 
+diff --git a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorService.java b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorService.java
+index 0eba69a..3b7d87d 100644
+--- a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorService.java
++++ b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorService.java
+@@ -1316,10 +1316,11 @@ public class GroupCoordinatorService implements GroupCoordinator {
+             runtime.scheduleReadAllOperation(
+                 "list-groups",
+                 (coordinator, lastCommittedOffset) -> coordinator.listGroups(
+                     request.statesFilter(),
+                     request.typesFilter(),
++                    request.requireCommittedOffsets(),
+                     lastCommittedOffset
+                 )
+             ),
+             exception -> {
+                 exception = Errors.maybeUnwrapException(exception);
+diff --git a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorShard.java b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorShard.java
+index 4b4ff49..93e8103 100644
+--- a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorShard.java
++++ b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorShard.java
+@@ -885,23 +885,34 @@ public class GroupCoordinatorShard implements CoordinatorShard<CoordinatorRecord
+      *                          If empty, all groups are returned with their state.
+      *                          If invalid, no groups are returned.
+      * @param typesFilter       The types of the groups we want to list.
+      *                          If empty, all groups are returned with their type.
+      *                          If invalid, no groups are returned.
++     * @param requireCommittedOffsets If true, only groups with at least one committed offset
++     *                          are returned. Share groups are never returned.
+      * @param committedOffset   A specified committed offset corresponding to this shard.
+      * @return A list containing the ListGroupsResponseData.ListedGroup
+      */
+     public List<ListGroupsResponseData.ListedGroup> listGroups(
+         List<String> statesFilter,
+         List<String> typesFilter,
++        boolean requireCommittedOffsets,
+         long committedOffset
+     ) throws ApiException {
+ 
+         Set<String> statesFilterSet = new HashSet<>(statesFilter);
+         Set<String> typesFilterSet = new HashSet<>(typesFilter);
+ 
+-        return groupMetadataManager.listGroups(statesFilterSet, typesFilterSet, committedOffset);
++        List<ListGroupsResponseData.ListedGroup> groups =
++            groupMetadataManager.listGroups(statesFilterSet, typesFilterSet, committedOffset);
++        if (!requireCommittedOffsets) {
++            return groups;
++        }
++        return groups.stream()
++            .filter(group -> !Group.GroupType.SHARE.toString().equals(group.groupType()))
++            .filter(group -> offsetMetadataManager.groupHasCommittedOffsets(group.groupId(), committedOffset))
++            .toList();
+     }
+ 
+     /**
+      * Handles a ConsumerGroupDescribe request.
+      *
+diff --git a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java
+index bb6078a..7ed5db9 100644
+--- a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java
++++ b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java
+@@ -1042,10 +1042,23 @@ public class OffsetMetadataManager {
+         return new OffsetFetchResponseData.OffsetFetchResponseGroup()
+             .setGroupId(request.groupId())
+             .setTopics(topicResponses);
+     }
+ 
++    /**
++     * Whether {@code groupId} has at least one committed offset at the snapshot
++     * {@code committedOffset}. Pending transactional offsets do not count, and offsets that
++     * have expired but not yet been deleted still count.
++     *
++     * <p>{@code committedOffset} is the snapshot point the runtime hands to the read operation
++     * that calls this method. The lookup goes through that snapshot, so a concurrent uncommitted
++     * offset commit must not change the outcome.
++     */
++    public boolean groupHasCommittedOffsets(String groupId, long committedOffset) {
++        return offsets.offsetsByGroup.get(groupId, committedOffset) != null;
++    }
++
+     /**
+      * Whether {@code groupId} currently has no committed offsets and no pending transactional
+      * offsets at the snapshot {@code committedOffset}. Used by the topology-description plugin
+      * cleanup cycle on the eligibility read side — the regular offset-expiration cycle is
+      * already running periodically and tombstoning expired offsets, so by the time this is
+diff --git a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorServiceTest.java b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorServiceTest.java
+index e036c7b..04f6015 100644
+--- a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorServiceTest.java
++++ b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorServiceTest.java
+@@ -1521,10 +1521,42 @@ public class GroupCoordinatorServiceTest {
+         );
+ 
+         assertEquals(expectedResults, responseFuture.get(5, TimeUnit.SECONDS).groups());
+     }
+ 
++    @Test
++    public void testListGroupsPassesRequireCommittedOffsetsToShard() {
++        for (boolean flag : new boolean[] {true, false}) {
++            CoordinatorRuntime<GroupCoordinatorShard, CoordinatorRecord> runtime = mockRuntime();
++            GroupCoordinatorService service = new GroupCoordinatorServiceBuilder()
++                .setConfig(createConfig())
++                .setRuntime(runtime)
++                .build();
++            service.startup(() -> 3);
++
++            when(runtime.scheduleReadAllOperation(
++                ArgumentMatchers.eq("list-groups"),
++                ArgumentMatchers.any()
++            )).thenReturn(List.of(CompletableFuture.completedFuture(List.of())));
++
++            service.listGroups(
++                requestContext(ApiKeys.LIST_GROUPS),
++                new ListGroupsRequestData().setRequireCommittedOffsets(flag)
++            );
++
++            @SuppressWarnings("unchecked")
++            ArgumentCaptor<CoordinatorRuntime.CoordinatorReadOperation<GroupCoordinatorShard, List<ListGroupsResponseData.ListedGroup>>> captor =
++                ArgumentCaptor.forClass(CoordinatorRuntime.CoordinatorReadOperation.class);
++            verify(runtime).scheduleReadAllOperation(ArgumentMatchers.eq("list-groups"), captor.capture());
++
++            GroupCoordinatorShard shard = mock(GroupCoordinatorShard.class);
++            captor.getValue().generateResponse(shard, 9L);
++
++            verify(shard).listGroups(List.of(), List.of(), flag, 9L);
++        }
++    }
++
+     @Test
+     public void testListGroupsFailedWithNotCoordinatorException()
+         throws InterruptedException, ExecutionException, TimeoutException {
+         CoordinatorRuntime<GroupCoordinatorShard, CoordinatorRecord> runtime = mockRuntime();
+         GroupCoordinatorService service = new GroupCoordinatorServiceBuilder()
+diff --git a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorShardTest.java b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorShardTest.java
+index 86feb35..cd8ea17 100644
+--- a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorShardTest.java
++++ b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorShardTest.java
+@@ -25,10 +25,11 @@ import org.apache.kafka.common.message.ConsumerGroupHeartbeatRequestData;
+ import org.apache.kafka.common.message.ConsumerGroupHeartbeatResponseData;
+ import org.apache.kafka.common.message.DeleteGroupsResponseData;
+ import org.apache.kafka.common.message.DeleteShareGroupOffsetsRequestData;
+ import org.apache.kafka.common.message.DeleteShareGroupOffsetsResponseData;
+ import org.apache.kafka.common.message.DeleteShareGroupStateRequestData;
++import org.apache.kafka.common.message.ListGroupsResponseData;
+ import org.apache.kafka.common.message.OffsetCommitRequestData;
+ import org.apache.kafka.common.message.OffsetCommitResponseData;
+ import org.apache.kafka.common.message.OffsetFetchRequestData;
+ import org.apache.kafka.common.message.OffsetFetchResponseData;
+ import org.apache.kafka.common.message.ShareGroupHeartbeatRequestData;
+@@ -141,10 +142,11 @@ import static org.mockito.Mockito.doNothing;
+ import static org.mockito.Mockito.doThrow;
+ import static org.mockito.Mockito.mock;
+ import static org.mockito.Mockito.never;
+ import static org.mockito.Mockito.times;
+ import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
+ import static org.mockito.Mockito.when;
+ 
+ @SuppressWarnings("ClassFanOutComplexity")
+ public class GroupCoordinatorShardTest {
+ 
+@@ -1664,10 +1666,94 @@ public class GroupCoordinatorShardTest {
+         Set<String> result = coordinator.listStreamsGroupsNeedingTopologyCleanup(committedOffset);
+ 
+         assertEquals(Set.of("good"), result);
+     }
+ 
++    private GroupCoordinatorShard listGroupsShard(
++        GroupMetadataManager groupMetadataManager,
++        OffsetMetadataManager offsetMetadataManager
++    ) {
++        GroupCoordinatorConfig config = mock(GroupCoordinatorConfig.class);
++        when(config.offsetsRetentionCheckIntervalMs()).thenReturn(60 * 60 * 1000L);
++        return new GroupCoordinatorShard(
++            new LogContext(), groupMetadataManager, offsetMetadataManager, new MockTime(),
++            new MockCoordinatorTimer<>(new MockTime()), config,
++            mock(CoordinatorMetrics.class), mock(CoordinatorMetricsShard.class));
++    }
++
++    private static ListGroupsResponseData.ListedGroup listedGroup(String id, Group.GroupType type) {
++        return new ListGroupsResponseData.ListedGroup()
++            .setGroupId(id)
++            .setGroupType(type.toString());
++    }
++
++    @Test
++    public void testListGroupsRequireCommittedOffsetsFiltersShareAndOffsetlessGroups() {
++        GroupMetadataManager groupMetadataManager = mock(GroupMetadataManager.class);
++        OffsetMetadataManager offsetMetadataManager = mock(OffsetMetadataManager.class);
++        GroupCoordinatorShard coordinator = listGroupsShard(groupMetadataManager, offsetMetadataManager);
++
++        long committedOffset = 42L;
++        ListGroupsResponseData.ListedGroup a = listedGroup("a", Group.GroupType.CONSUMER);
++        ListGroupsResponseData.ListedGroup b = listedGroup("b", Group.GroupType.CLASSIC);
++        ListGroupsResponseData.ListedGroup c = listedGroup("c", Group.GroupType.STREAMS);
++        ListGroupsResponseData.ListedGroup d = listedGroup("d", Group.GroupType.SHARE);
++        when(groupMetadataManager.listGroups(any(), any(), eq(committedOffset)))
++            .thenReturn(List.of(a, b, c, d));
++        when(offsetMetadataManager.groupHasCommittedOffsets("a", committedOffset)).thenReturn(true);
++        when(offsetMetadataManager.groupHasCommittedOffsets("b", committedOffset)).thenReturn(false);
++        when(offsetMetadataManager.groupHasCommittedOffsets("c", committedOffset)).thenReturn(true);
++        when(offsetMetadataManager.groupHasCommittedOffsets("d", committedOffset)).thenReturn(true);
++
++        List<ListGroupsResponseData.ListedGroup> result =
++            coordinator.listGroups(List.of(), List.of(), true, committedOffset);
++
++        assertEquals(List.of(a, c), result);
++    }
++
++    @Test
++    public void testListGroupsRequireCommittedOffsetsPassesFiltersAndOffsetThrough() {
++        GroupMetadataManager groupMetadataManager = mock(GroupMetadataManager.class);
++        OffsetMetadataManager offsetMetadataManager = mock(OffsetMetadataManager.class);
++        GroupCoordinatorShard coordinator = listGroupsShard(groupMetadataManager, offsetMetadataManager);
++
++        long committedOffset = 77L;
++        ListGroupsResponseData.ListedGroup a = listedGroup("a", Group.GroupType.CONSUMER);
++        when(groupMetadataManager.listGroups(Set.of("Stable"), Set.of("consumer"), committedOffset))
++            .thenReturn(List.of(a));
++        when(offsetMetadataManager.groupHasCommittedOffsets("a", committedOffset)).thenReturn(true);
++
++        List<ListGroupsResponseData.ListedGroup> result =
++            coordinator.listGroups(List.of("Stable"), List.of("consumer"), true, committedOffset);
++
++        assertEquals(List.of(a), result);
++        verify(groupMetadataManager).listGroups(Set.of("Stable"), Set.of("consumer"), committedOffset);
++        verify(offsetMetadataManager).groupHasCommittedOffsets("a", committedOffset);
++    }
++
++    @Test
++    public void testListGroupsWithoutRequireCommittedOffsetsReturnsAllAndSkipsOffsetCheck() {
++        GroupMetadataManager groupMetadataManager = mock(GroupMetadataManager.class);
++        OffsetMetadataManager offsetMetadataManager = mock(OffsetMetadataManager.class);
++        GroupCoordinatorShard coordinator = listGroupsShard(groupMetadataManager, offsetMetadataManager);
++
++        long committedOffset = 5L;
++        List<ListGroupsResponseData.ListedGroup> all = List.of(
++            listedGroup("a", Group.GroupType.CONSUMER),
++            listedGroup("b", Group.GroupType.CLASSIC),
++            listedGroup("c", Group.GroupType.STREAMS),
++            listedGroup("d", Group.GroupType.SHARE)
++        );
++        when(groupMetadataManager.listGroups(any(), any(), eq(committedOffset))).thenReturn(all);
++
++        List<ListGroupsResponseData.ListedGroup> result =
++            coordinator.listGroups(List.of(), List.of(), false, committedOffset);
++
++        assertEquals(all, result);
++        verifyNoInteractions(offsetMetadataManager);
++    }
++
+     @Test
+     public void testMarkUncertainEmitsRecordForStreamsGroupAndReturnsTrue() {
+         // The shard wrapper must delegate to the GMM and return its CoordinatorResult verbatim.
+         GroupMetadataManager groupMetadataManager = mock(GroupMetadataManager.class);
+         OffsetMetadataManager offsetMetadataManager = mock(OffsetMetadataManager.class);
+diff --git a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java
+index 2821511..716c694 100644
+--- a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java
++++ b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java
+@@ -3284,10 +3284,126 @@ public class OffsetMetadataManagerTest {
+         OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
+         context.commitOffset("group-id", "foo", 0, 100L, 0);
+         assertFalse(context.groupHasNoOffsets("group-id"));
+     }
+ 
++    private boolean hasCommitted(OffsetMetadataManagerTestContext context, String groupId) {
++        return context.offsetMetadataManager.groupHasCommittedOffsets(groupId, context.lastCommittedOffset);
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsFalseWhenNoOffsets() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commit();
++        assertFalse(hasCommitted(context, "unknown-group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsTrueWhenOffsetCommitted() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset("group-id", "foo", 0, 100L, 0);
++        context.commit();
++        assertTrue(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsIgnoresPendingTransactionalOffset() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset(10L, "group-id", "foo", 0, 100L, 0, context.time.milliseconds());
++        context.commit();
++        assertFalse(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsTrueAfterTransactionCommit() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset(10L, "group-id", "foo", 0, 100L, 0, context.time.milliseconds());
++        context.replayEndTransactionMarker(10L, TransactionResult.COMMIT);
++        context.commit();
++        assertTrue(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsFalseAfterTransactionAbort() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset(10L, "group-id", "foo", 0, 100L, 0, context.time.milliseconds());
++        context.replayEndTransactionMarker(10L, TransactionResult.ABORT);
++        context.commit();
++        assertFalse(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsTrueWithCommittedAndPendingTransactionalOffsets() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset("group-id", "foo", 0, 100L, 0);
++        context.commitOffset(10L, "group-id", "foo", 1, 101L, 0, context.time.milliseconds());
++        context.commit();
++        assertTrue(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsCountsExpiredUntilDeleted() {
++        GroupMetadataManager groupMetadataManager = mock(GroupMetadataManager.class);
++        Group group = mock(Group.class);
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder()
++            .withGroupMetadataManager(groupMetadataManager)
++            .withOffsetsRetentionMinutes(1)
++            .build();
++
++        context.commitOffset("group-id", "foo", 0, 100L, 0, context.time.milliseconds());
++        context.commit();
++        context.time.sleep(Duration.ofMinutes(2).toMillis());
++
++        // Past retention but not yet tombstoned.
++        assertTrue(hasCommitted(context, "group-id"));
++
++        when(groupMetadataManager.group("group-id")).thenReturn(group);
++        when(group.offsetExpirationCondition()).thenReturn(Optional.of(
++            new OffsetExpirationConditionImpl(offsetAndMetadata -> offsetAndMetadata.commitTimestampMs)));
++        when(group.isSubscribedToTopic("foo")).thenReturn(false);
++
++        List<CoordinatorRecord> records = new ArrayList<>();
++        assertTrue(context.cleanupExpiredOffsets("group-id", records));
++        assertEquals(1, records.size());
++        context.commit();
++
++        assertFalse(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsSnapshotIsolationForCommit() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commit();
++        long before = context.lastCommittedOffset;
++
++        context.commitOffset("group-id", "foo", 0, 100L, 0);
++
++        // Replayed but not committed.
++        assertFalse(context.offsetMetadataManager.groupHasCommittedOffsets("group-id", before));
++        assertTrue(context.offsetMetadataManager.groupHasCommittedOffsets("group-id", Long.MAX_VALUE));
++
++        context.commit();
++        assertTrue(hasCommitted(context, "group-id"));
++    }
++
++    @Test
++    public void testGroupHasCommittedOffsetsSnapshotIsolationForDeletion() {
++        OffsetMetadataManagerTestContext context = new OffsetMetadataManagerTestContext.Builder().build();
++        context.commitOffset("group-id", "foo", 0, 100L, 0);
++        context.commit();
++        long before = context.lastCommittedOffset;
++
++        List<CoordinatorRecord> records = new ArrayList<>();
++        assertEquals(1, context.deleteAllOffsets("group-id", records));
++
++        // Deleted but not committed.
++        assertTrue(context.offsetMetadataManager.groupHasCommittedOffsets("group-id", before));
++
++        context.commit();
++        assertFalse(hasCommitted(context, "group-id"));
++    }
++
+     private static OffsetFetchResponseData.OffsetFetchResponsePartitions mkOffsetPartitionResponse(
+         int partition,
+         long offset,
+         int leaderEpoch,
+         String metadata

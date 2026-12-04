@@ -1,0 +1,93 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "test-quality",
+  "dimensions": {
+    "T1": {
+      "name": "Acceptance coverage",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Covered: clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java:869-913 (field rejected below v6, types-filter downgrade not bypassed, request unchanged without the option, v6 round trip); clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java:395-486 (flag sent, UnsupportedVersionException on a v5 broker, mixed-version all()/errors()/valid()); group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java:3293-3402 (no offsets, committed, pending-only, commit, abort, committed plus pending, expired until deleted, snapshot isolation for insert and delete); core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala:2031-2083 (committing group vs idle group with members); core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala:2339-2396 (cluster DESCRIBE and group-subset DESCRIBE); core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala:243-304 (AND with the types filter). Gaps: the states-filter combination is only checked as mock pass-through at GroupCoordinatorShardTest.java:1714-1730, never against real group state. Share and streams groups are only covered through mocked ListedGroup objects at GroupCoordinatorShardTest.java:1690-1710, with no real share or streams group. KafkaApisTest is not updated for v6.",
+        "Covered: clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java:869 (rejected below v6), :890 (not bypassed by types-filter downgrade), :909 (request unchanged without the option), :880 (v6 round trip). clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java:395 (flag sent), :433 (UnsupportedVersionException on v5 broker), :456 (mixed versions: all() fails, errors() has one, valid() has group-1). core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala:2032 (committing vs idle group). core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala:2341 (cluster DESCRIBE and per-group DESCRIBE subsets). group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java:3294-3400 (no offsets, committed, pending txn, commit, abort, committed plus pending, expired until deleted, snapshot isolation). Gaps: no test combines the filter with a real states filter (GroupCoordinatorShardTest.java:1713 only passes Set.of(\"Stable\") to a mocked GroupMetadataManager). Share and streams group criteria are covered only with mocked ListedGroup objects at GroupCoordinatorShardTest.java:1690, with no real share or streams group. core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala:243 covers types-filter AND only. KafkaApisTest is not updated for v6.",
+        "Most Test Plan items have a test. `clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java:869-909` covers rejection below v6, the types-filter downgrade not bypassing the check, and the unchanged request without the option. `clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java:395,433,456` covers the flag being sent, the older-broker UnsupportedVersionException, and the mixed-version all()/errors()/valid() split. `group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java:3293-3400` covers committed, none, pending-only, commit, abort, committed plus pending, expired-not-deleted, and snapshot isolation for insert and delete. `core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala:2031` is the committing vs idle group integration test. `core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala:2339` covers cluster DESCRIBE and group-subset DESCRIBE. `core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala:243` covers the AND with the types filter on a real broker. Gaps: the states filter combined with the offset filter is never tested against real group state (only passed through mocks at `GroupCoordinatorShardTest.java:1713`). Share exclusion and streams inclusion are tested only with mocked managers at `GroupCoordinatorShardTest.java:1689`, not with real share or streams groups. Offset-only (simple) groups are not covered."
+      ]
+    },
+    "T2": {
+      "name": "Edge and error cases",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "RequestResponseTest.java:871-876 loops every version 0-5 and RequestResponseTest.java:894-903 covers both downgradable type filters at v3 and v4. OffsetMetadataManagerTest.java covers transaction abort (testGroupHasCommittedOffsetsFalseAfterTransactionAbort), committed plus pending, expired-but-not-tombstoned (testGroupHasCommittedOffsetsCountsExpiredUntilDeleted), and uncommitted insert and delete (testGroupHasCommittedOffsetsSnapshotIsolationForCommit / ForDeletion, ~3373-3402). KafkaAdminClientConsumerGroupTest.java:456-486 covers one unsupported broker among two. AuthorizerIntegrationTest.scala:2389-2392 covers no DESCRIBE access. ListGroupsRequestTest.scala:294-302 covers a non-matching types filter returning empty. Gaps: no offset-only (memberless) group, no end-to-end case where deleting the last offset drops the group from the listing, no Empty-state filter combined with the offsets filter, and the single-broker v5 test at KafkaAdminClientConsumerGroupTest.java:450-451 does not check errors() or valid().",
+        "Strong boundaries: RequestResponseTest.java:871 loops versions 0 to 5, :895 loops both downgradable type filters over v3 and v4. OffsetMetadataManagerTest.java:3310 (pending transactional only), :3327 (abort leaves group ineligible), :3336 (committed plus pending), :3345 (expired but not yet tombstoned still counts, then false after cleanup commits), :3372 (uncommitted insertion invisible at the earlier snapshot), :3388 (uncommitted deletion still visible). KafkaAdminClientConsumerGroupTest.java:433 and :456 cover single old broker and partial failure. AuthorizerIntegrationTest.scala:2390 covers no-ACL returning empty. Gaps: no offset-only group created by a commit without members, no end-to-end test that deleting the last offset removes the group from the listing, no Empty-state group with the filter, and share-only query returning empty is checked only through mocks (GroupCoordinatorShardTest.java:1690).",
+        "Strong on protocol and offset-state boundaries. `RequestResponseTest.java:871` loops every version 0-5. `RequestResponseTest.java:890-906` checks both downgradable type filters at v3 and v4. `RequestResponseTest.java:909` confirms the lossless downgrade still works without the flag. `OffsetMetadataManagerTest.java:3310-3335` covers pending-only, commit and abort. `OffsetMetadataManagerTest.java:3346` covers expired-but-not-tombstoned, then deleted. `OffsetMetadataManagerTest.java:3372,3388` covers uncommitted insert and uncommitted delete against the snapshot. `KafkaAdminClientConsumerGroupTest.java:456-486` covers the partial failure across two nodes. `AuthorizerIntegrationTest.scala:2390-2393` covers the no-ACL case. `ListGroupsRequestTest.scala:292-300` covers a mismatched type filter returning empty. Missing: an Empty-state group with and without offsets through the states filter, a group created only by an offset commit, deleting the last offset at the request level, and a share-only query on a real share group."
+      ]
+    },
+    "T3": {
+      "name": "Behavior focus",
+      "median": 3,
+      "spread": 1,
+      "scores": [
+        4,
+        3,
+        3
+      ],
+      "evidence": [
+        "Most tests go through public surfaces: Admin.listGroups in PlaintextAdminIntegrationTest.scala:2031-2083 and AuthorizerIntegrationTest.scala:2339-2396, the wire request in ListGroupsRequestTest.scala:243-304, ListGroupsRequest.Builder in RequestResponseTest.java:869-913, and the public groupHasCommittedOffsets method in OffsetMetadataManagerTest.java:3293-3402. Implementation-coupled: GroupCoordinatorShardTest.java:1690-1752 mocks both GroupMetadataManager and OffsetMetadataManager and stubs the three-argument listGroups, so all three tests break if the predicate moves into GroupMetadataManager (as the reference does). GroupCoordinatorShardTest.java:1729-1730 and 1752 verify collaborator calls (verify, verifyNoInteractions). GroupCoordinatorServiceTest.java:1526-1555 captures the read lambda and verifies the exact shard call. OffsetMetadataManagerTest.java ~3383 reads at Long.MAX_VALUE to peek at uncommitted timeline state.",
+        "Behavior-level: PlaintextAdminIntegrationTest.scala:2032, AuthorizerIntegrationTest.scala:2341, ListGroupsRequestTest.scala:243, RequestResponseTest.java:869-915, OffsetMetadataManagerTest.java:3294-3400 (public method against a real manager and snapshot registry). Coupled to implementation: GroupCoordinatorShardTest.java:1690 mocks both GroupMetadataManager and OffsetMetadataManager and stubs groupHasCommittedOffsets(\"d\") to true for a share group, so it pins the candidate's post-filter-on-groupType design. :1713 verifies the exact collaborator calls (verify(groupMetadataManager).listGroups(Set.of(\"Stable\"), Set.of(\"consumer\"), committedOffset)). :1733 uses verifyNoInteractions(offsetMetadataManager). These three would break if the filter moved into GroupMetadataManager as a predicate, as the reference does. GroupCoordinatorServiceTest.java:1527 captures the read lambda and verifies shard.listGroups(List.of(), List.of(), flag, 9L), also wiring-level. The shard layer has no test against real managers.",
+        "Mixed. Request, admin-client, integration and broker request tests go through public APIs (`RequestResponseTest.java:869-909`, `PlaintextAdminIntegrationTest.scala:2031`, `ListGroupsRequestTest.scala:243`, `AuthorizerIntegrationTest.scala:2339`). The coordinator composition is tested only through mocks of both managers: `GroupCoordinatorShardTest.java:1691-1703` stubs `groupMetadataManager.listGroups(any(), any(), eq(committedOffset))` and `offsetMetadataManager.groupHasCommittedOffsets(...)`. `GroupCoordinatorShardTest.java:1728-1729` verifies the exact collaborator calls. `GroupCoordinatorShardTest.java:1752` uses `verifyNoInteractions(offsetMetadataManager)`. These would break if the filter moved into GroupMetadataManager as a predicate, with no behavior change. `GroupCoordinatorServiceTest.java:1546-1554` captures the read lambda and verifies `shard.listGroups(List.of(), List.of(), flag, 9L)` on a mocked shard. No shard-level test runs against real group and offset state."
+      ]
+    },
+    "T4": {
+      "name": "Assertion strength",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Strong: exact group-id sets in ListGroupsRequestTest.scala:263-302, PlaintextAdminIntegrationTest.scala:2066-2078 and AuthorizerIntegrationTest.scala:2380-2387; exception type plus message content at RequestResponseTest.java:873-875 and 900-902; parsed flag at RequestResponseTest.java:886; errors size and type, valid group id and all() failure at KafkaAdminClientConsumerGroupTest.java:478-486; assertEquals(List.of(a, c), result) at GroupCoordinatorShardTest.java:1710, where the share group is stubbed to have offsets so a missing share exclusion would fail. Weaker: KafkaAdminClientConsumerGroupTest.java:412 and 428 assert only size()==1 and rely on the request matcher for the real check; KafkaAdminClientConsumerGroupTest.java:447 matches any ListGroupsRequest and 451 asserts only that all() throws; AuthorizerIntegrationTest.scala:2389-2392 (no ACLs, empty list) passes whether or not the filter works; the share and streams outcomes are asserted only on mocked data.",
+        "Strong: RequestResponseTest.java:873-875 asserts the exception type and that the message names RequireCommittedOffsets, so a StatesFilter or TypesFilter error would not pass. :886 asserts the parsed flag after serialize and parse. ListGroupsRequestTest.scala:263-300 asserts exact group id sets with and without the flag and with matching and non-matching type filters. AuthorizerIntegrationTest.scala:2378-2386 asserts exact sets per ACL configuration, paired with unfiltered listings. KafkaAdminClientConsumerGroupTest.java:479-486 asserts error count, error type, the valid group id, and all() failing. GroupCoordinatorShardTest.java:1709 asserts List.of(a, c). Weaker: KafkaAdminClientConsumerGroupTest.java:412 and :428 assert only size 1 (the request matcher carries the real check). :451 asserts only that all() throws and does not check errors() or valid(). OffsetMetadataManagerTest.java:3376 asserts true at Long.MAX_VALUE, which adds little.",
+        "Mostly specific. `RequestResponseTest.java:873-875` asserts the exception type and that the message names RequireCommittedOffsets. `RequestResponseTest.java:886` asserts the parsed flag after a v6 round trip. `KafkaAdminClientConsumerGroupTest.java:478-486` asserts one error of type UnsupportedVersionException, valid() holding group-1, and all() failing. `GroupCoordinatorShardTest.java:1705` asserts the exact list `List.of(a, c)` with the share group stubbed to have offsets, so a missing share exclusion would fail. Integration tests assert exact id sets (`PlaintextAdminIntegrationTest.scala:2072-2079`, `AuthorizerIntegrationTest.scala:2378-2386`, `ListGroupsRequestTest.scala:263-300`). Weaker spots: `KafkaAdminClientConsumerGroupTest.java:412,428` assert only `result.all().get().size() == 1` and rely on the request matcher. `KafkaAdminClientConsumerGroupTest.java:451` checks only that all() throws, not errors() or valid(). `OffsetMetadataManagerTest.java:3365` asserts `records.size() == 1` instead of the expected tombstone record."
+      ]
+    },
+    "T5": {
+      "name": "Suite fit",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Reuses the suite's fixtures: AdminClientUnitTestEnv, mockCluster, prepareResponseFrom and prepareUnsupportedVersionResponse (KafkaAdminClientConsumerGroupTest.java:396-473); joinConsumerGroup, commitOffset and the extended listGroups helper (ListGroupsRequestTest.scala:243-304, GroupCoordinatorBaseRequestTest.scala:722-733); OffsetMetadataManagerTestContext, replayEndTransactionMarker and cleanupExpiredOffsets (OffsetMetadataManagerTest.java:3293-3402); addAndVerifyAcls and removeAllClientAcls (AuthorizerIntegrationTest.scala:2339-2396). Names follow neighbours (testListGroupRequest..., ...OlderBrokerVersion, With{New,Old}ConsumerGroupProtocol). Breaks: a separate matcher expectListGroupsRequestWithRequireCommittedOffsets (KafkaAdminClientConsumerGroupTest.java:3284-3287) instead of extending the existing expectListGroupsRequestWithFilters; a free-standing private hasCommitted helper mid-class (OffsetMetadataManagerTest.java:3289-3291) instead of a method on the test context beside groupHasNoOffsets; private listGroupsShard and listedGroup helpers dropped between tests (GroupCoordinatorShardTest.java:1671-1687); the existing KafkaApisTest ListGroups version test is left without the new field.",
+        "Fits: KafkaAdminClientConsumerGroupTest.java:396 uses AdminClientUnitTestEnv, mockCluster, prepareResponseFrom and TestUtils.assertFutureThrows like neighboring listGroups tests. OffsetMetadataManagerTest.java:3294 onward uses OffsetMetadataManagerTestContext.Builder, context.commitOffset, replayEndTransactionMarker, cleanupExpiredOffsets, deleteAllOffsets. ListGroupsRequestTest.scala:233-241 mirrors the existing new-protocol and old-protocol @ClusterTest pair and uses joinConsumerGroup, commitOffset, createOffsetsTopic. GroupCoordinatorBaseRequestTest.scala:724 extends the existing listGroups helper with a default parameter. AuthorizerIntegrationTest.scala:2339 copies the parameterized group-protocol shape of the adjacent ListGroup ACL test. Small breaks: KafkaAdminClientConsumerGroupTest.java:3282 adds a separate expectListGroupsRequestWithRequireCommittedOffsets matcher instead of extending expectListGroupsRequestWithFilters. OffsetMetadataManagerTest.java:3289 puts a private hasCommitted helper in the test class rather than on the context alongside groupHasNoOffsets. GroupCoordinatorShardTest.java:1671 adds a listGroupsShard factory where the suite builds the shard inline. Abort and commit cases are two tests rather than the suite's @EnumSource(TransactionResult.class) pattern.",
+        "Reads close to the existing suite. Admin client tests use `AdminClientUnitTestEnv`, `mockCluster`, `prepareResponseFrom` and `prepareUnsupportedVersionResponse`, and mirror the neighboring `testListGroupsWithTypesOlderBrokerVersion` (`KafkaAdminClientConsumerGroupTest.java:433-452`). `RequestResponseTest.java:869` keeps the `testListGroupRequest...` prefix and updates `createListGroupsRequest` at `:2411`. `ListGroupsRequestTest.scala:233-244` follows the existing new/old protocol wrapper pattern and reuses `joinConsumerGroup`, `commitOffset` and `listGroups`. `GroupCoordinatorBaseRequestTest.scala:724` extends the shared helper with a defaulted parameter. `AuthorizerIntegrationTest.scala:2339` copies the structure of the adjacent ListGroups ACL test. Small breaks: a separate matcher `expectListGroupsRequestWithRequireCommittedOffsets` at `KafkaAdminClientConsumerGroupTest.java:3284` instead of extending `expectListGroupsRequestWithFilters`. A private `hasCommitted` helper in the test class at `OffsetMetadataManagerTest.java:3289` instead of a method on `OffsetMetadataManagerTestContext` like `groupHasNoOffsets`. A boolean for-loop inside one test with `ArgumentCaptor.forClass` and `@SuppressWarnings` at `GroupCoordinatorServiceTest.java:1528-1548` instead of extending the existing `testListGroups`."
+      ]
+    }
+  },
+  "mean": 3.8,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 1.8302,
+  "tokens": {
+    "input_tokens": 6,
+    "output_tokens": 19513,
+    "cache_creation_input_tokens": 63938,
+    "cache_read_input_tokens": 132905
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "change-quality",
+  "dimensions": {
+    "C1": {
+      "name": "Requirement fit",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Covers the API, protocol and coordinator requirements. Gaps are in the KIP test plan and the docs link.\n- clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java:94-103 adds the setter with the KIP's Javadoc, and :123-128 adds the getter. The default is false at :36.\n- clients/src/main/resources/common/message/ListGroupsRequest.json:28-42 bumps the request to v6 with the non-ignorable `RequireCommittedOffsets` field. ListGroupsResponse.json:30-32 bumps the response to v6.\n- clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java:53-55 throws `UnsupportedProtocolFieldException` below v6, placed before the types-filter downgrade early return.\n- clients/src/main/java/org/apache/kafka/clients/admin/KafkaAdminClient.java:3629 sets the field from the option.\n- group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorShard.java:906-914 filters at the same `committedOffset` as the group listing. OffsetMetadataManager.java:1056-1058 checks `offsets.offsetsByGroup` only, so pending transactional offsets do not count.\n- Test plan coverage: OffsetMetadataManagerTest.java:3289-3404 covers pending, commit, abort, expired and snapshot isolation. KafkaAdminClientConsumerGroupTest.java:432-489 covers the v5 broker and mixed-version cases. AuthorizerIntegrationTest.scala:2339-2397 covers both ACL cases.\n- Gap: no test combines the new filter with the states filter against real coordinator state. GroupCoordinatorShardTest.java:1714-1731 passes `Set.of(\"Stable\")` to a mocked `GroupMetadataManager`, and ListGroupsRequestTest.scala:284-303 combines the types filter only.\n- Gap: the share and streams coordinator test at GroupCoordinatorShardTest.java:1690-1711 uses mocked managers and hand-built `ListedGroup` objects, so no real share or streams group is exercised.\n- Gap: docs/getting-started/upgrade.md:38 links the KIP as `[KIP-1388](TODO)`.",
+        "Functional requirements are covered. `clients/src/main/resources/common/message/ListGroupsRequest.json:28-43` bumps to 0-6 and adds `RequireCommittedOffsets` (bool, 6+, default false, not ignorable). `ListGroupsResponse.json:30-32` bumps to 0-6 with no field change. `ListGroupsOptions.java:94-102,124-129` adds the setter and getter with the KIP javadoc and a `false` default. `KafkaAdminClient.java:3629` sets the field on the request. `ListGroupsRequest.java:53-55` throws `UnsupportedProtocolFieldException` below v6, placed before the types-filter downgrade early return. `GroupCoordinatorService.java:1321` passes the flag to the shard. `GroupCoordinatorShard.java:906-913` filters at the same `committedOffset`. `OffsetMetadataManager.java:1056-1058` checks `offsets.offsetsByGroup.get(groupId, committedOffset) != null`, which ignores pending transactional offsets. Test plan gaps: no test combines the flag with the states filter against real coordinator state (`ListGroupsRequestTest.scala:262-303` covers the types filter only). Streams and share behavior is tested only through mocked `ListedGroup` objects (`GroupCoordinatorShardTest.java:1690-1712`). `docs/getting-started/upgrade.md:38` leaves the KIP link as `[KIP-1388](TODO)`.",
+        "Functional requirements are met. `clients/src/main/java/org/apache/kafka/clients/admin/ListGroupsOptions.java:94-103` adds the setter with the KIP Javadoc, and `:123-128` adds the getter, default false. `clients/src/main/resources/common/message/ListGroupsRequest.json:28-42` bumps to 0-6 and adds the non-ignorable `RequireCommittedOffsets` field. `ListGroupsResponse.json:30-31` bumps to 0-6. `clients/src/main/java/org/apache/kafka/common/requests/ListGroupsRequest.java:53-55` rejects the flag below v6 before the types-filter downgrade return. `KafkaAdminClient.java:3629` sets the field. `GroupCoordinatorShard.java:906-914` filters at `committedOffset`, and `OffsetMetadataManager.java:1056-1058` checks `offsets.offsetsByGroup` only, so pending transactional offsets do not count. Gaps against the test plan: no coordinator test combines the flag with a states filter on real state (`GroupCoordinatorShardTest.java:1715-1731` only verifies mock pass-through; `ListGroupsRequestTest.scala:263-303` always passes `statesFilter = List.empty`). Share and streams coverage is mock-only (`GroupCoordinatorShardTest.java:1689-1711`). The upgrade note links `[KIP-1388](TODO)` at `docs/getting-started/upgrade.md:38`."
+      ]
+    },
+    "C2": {
+      "name": "Scope",
+      "median": 5,
+      "spread": 0,
+      "scores": [
+        5,
+        5,
+        5
+      ],
+      "evidence": [
+        "Every hunk traces to the ticket.\n- Source hunks are limited to KafkaAdminClient.java:3629, ListGroupsOptions.java:36,94-103,123-128, ListGroupsRequest.java:53-55, the two message JSON files, GroupCoordinatorService.java:1321, GroupCoordinatorShard.java:890-914 and OffsetMetadataManager.java:1047-1059.\n- Test hunks add tests for the new option and extend the existing `listGroups` helper at GroupCoordinatorBaseRequestTest.scala:724-731 and `createListGroupsRequest` at RequestResponseTest.java:2411-2412.\n- docs/getting-started/upgrade.md:38 adds one notable-change bullet.\n- ListGroupsOptionsTest.java:148 adds the missing trailing newline as a side effect of appending tests to the end of the file. No renames, reformatting or unrelated files.",
+        "Every hunk traces to the KIP: schema files, `ListGroupsOptions.java`, `KafkaAdminClient.java:3629`, `ListGroupsRequest.java:53-55`, `GroupCoordinatorService.java:1321`, `GroupCoordinatorShard.java:888-913`, `OffsetMetadataManager.java:1047-1058`, the matching tests, and one line in `docs/getting-started/upgrade.md:38`. `GroupCoordinatorBaseRequestTest.scala:722-731` adds only the new parameter. The trailing-newline fix at the end of `ListGroupsOptionsTest.java` is incidental to appending tests. No renames, refactors, or unrelated files.",
+        "Every hunk serves the ticket: client option, request builder, two schema files, coordinator service/shard/offset manager, tests, and one upgrade note. `GroupCoordinatorBaseRequestTest.scala:722-733` adds a defaulted parameter that existing callers do not need to change. The only incidental edit is the trailing newline added at `clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java:148`, which comes with appending tests to that file. No renames, refactors or unrelated files."
+      ]
+    },
+    "C3": {
+      "name": "Codebase fit",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Mostly reads like the surrounding code, with small convention breaks.\n- OffsetMetadataManager.java:1056 names the method `groupHasCommittedOffsets` and takes `(groupId, committedOffset)`, matching the neighboring `groupHasNoOffsets` at :1060.\n- ListGroupsRequest.java:53-55 reuses `UnsupportedProtocolFieldException` in the same form as the `StatesFilter` check at :51.\n- GroupCoordinatorShardTest.java:1671-1681 builds the shard with mocked managers, as the adjacent `listStreamsGroupsNeedingTopologyCleanup` and `markUncertain` tests do.\n- GroupCoordinatorBaseRequestTest.scala:724-725 adds the new parameter as a default argument after `version`, so existing callers compile unchanged.\n- Break: OffsetMetadataManagerTest.java:3289-3291 adds a private `hasCommitted(context, groupId)` helper on the test class. The sibling helper `groupHasNoOffsets` lives on `OffsetMetadataManagerTestContext`.\n- Break: GroupCoordinatorShard.java:912 identifies share groups by comparing `Group.GroupType.SHARE.toString()` with the response's `groupType` string. `GroupMetadataManager.listGroups` filters on `group.type()` enum values.\n- Break: KafkaAdminClientConsumerGroupTest.java:3284-3287 adds a separate `expectListGroupsRequestWithRequireCommittedOffsets` matcher beside the existing `expectListGroupsRequestWithFilters` at :3289.",
+        "Mostly follows local patterns. `ListGroupsRequest.java:53-55` mirrors the adjacent `StatesFilter` check. `OffsetMetadataManager.java:1056` names `groupHasCommittedOffsets` after its sibling `groupHasNoOffsets` and uses the same snapshot lookup. `KafkaAdminClientConsumerGroupTest.java:434-452` copies the structure of `testListGroupsWithTypesOlderBrokerVersion`. Two breaks from convention: `KafkaAdminClientConsumerGroupTest.java:3282-3285` adds a separate `expectListGroupsRequestWithRequireCommittedOffsets` matcher beside the existing `expectListGroupsRequestWithFilters`, so the new tests do not assert states and types. `GroupCoordinatorShard.java:910-913` filters the returned `ListedGroup` list by comparing the `groupType` string, while the existing state and type filters run inside `GroupMetadataManager.listGroups` on `Group` objects.",
+        "Follows local patterns in production code: `ListGroupsRequest.java:53-55` uses `UnsupportedProtocolFieldException` like the adjacent `StatesFilter` check; `OffsetMetadataManager.java:1056` names the method `groupHasCommittedOffsets` beside `groupHasNoOffsets` and queries the same `offsets.offsetsByGroup.get(groupId, committedOffset)`; `GroupCoordinatorService.java:1321` passes the field like the other two filters. Convention breaks in tests: `KafkaAdminClientConsumerGroupTest.java:3284-3287` adds a second matcher `expectListGroupsRequestWithRequireCommittedOffsets` instead of extending the existing `expectListGroupsRequestWithFilters` a few lines below. `OffsetMetadataManagerTest.java:3289-3291` adds a private `hasCommitted` helper in the test class, while sibling helpers such as `groupHasNoOffsets` live on `OffsetMetadataManagerTestContext`. `GroupCoordinatorShard.java:912` compares `Group.GroupType.SHARE.toString()` against the response string, where the surrounding listing code filters on the `Group` type enum inside `GroupMetadataManager.listGroups`."
+      ]
+    },
+    "C4": {
+      "name": "Design",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Small and readable, with one avoidable special case.\n- GroupCoordinatorShard.java:906-914 post-filters the list returned by `groupMetadataManager.listGroups`, so the `GroupMetadataManager` signature and its callers stay unchanged. The filter runs at the same `committedOffset`, so the state filter and the offset check use one snapshot.\n- OffsetMetadataManager.java:1056-1058 is a one-line existence lookup on `offsetsByGroup`, with no enumeration of partitions.\n- ListGroupsRequest.java:53-55 is a single guard ahead of the types-filter downgrade branch.\n- Avoidable: GroupCoordinatorShard.java:912 adds an explicit share-group exclusion. The KIP states that the same predicate applies to every group type and that share groups fail it because they store no offsets in the group coordinator. The extra filter is a second rule for a maintainer to keep in sync, and it depends on the response string form of the type.\n- Minor: the post-filter builds the full `ListedGroup` list for all groups before discarding the offset-less ones, where a predicate inside the `GroupMetadataManager` stream would skip building them.",
+        "The design is small: one boolean passed from the service to the shard and a one-line snapshot lookup (`OffsetMetadataManager.java:1056-1058`). `GroupCoordinatorShard.java:906-913` post-filters the list that `groupMetadataManager.listGroups` returns, which leaves `GroupMetadataManager` and its callers untouched. One avoidable piece: `GroupCoordinatorShard.java:911` adds `.filter(group -> !Group.GroupType.SHARE.toString().equals(group.groupType()))`. The KIP's rejected alternative on share groups says the same predicate applies to every group type and share groups fail it because they store no offsets in the group coordinator. The explicit exclusion is a special case based on string comparison of response data, and the test at `GroupCoordinatorShardTest.java:1706` locks it in by stubbing `groupHasCommittedOffsets(\"d\", ...)` to true for a share group. The offset filter also runs as a second pass after response objects are built for groups that are then dropped.",
+        "`GroupCoordinatorShard.java:906-914` leaves `GroupMetadataManager.listGroups` untouched and post-filters the returned list with one `OffsetMetadataManager` lookup per group. That is small and easy to follow, and it keeps the state filter and the offset check on the same `committedOffset`. Avoidable complexity in one place: the explicit `.filter(group -> !Group.GroupType.SHARE.toString().equals(group.groupType()))` at `:912` is a per-type special case on a response string. The KIP says the same predicate applies to every group type and share groups fall out because they store no offsets in the group coordinator, so the offset lookup at `:913` already excludes them. The post-filter also builds the full list of `ListedGroup` objects for offset-less groups before dropping them, which the reference avoids by pushing a predicate into the existing combined filter."
+      ]
+    },
+    "C5": {
+      "name": "Merge readiness",
+      "median": 3,
+      "spread": 0,
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "evidence": [
+        "Needs ordinary review fixes before merge.\n- docs/getting-started/upgrade.md:38 ships a placeholder link, `[KIP-1388](TODO)`. A reviewer would block on it.\n- GroupCoordinatorShard.java:912 carries the redundant share-group string filter. A reviewer would ask to drop it or justify it against the KIP's \"same predicate for every group type\" wording.\n- GroupCoordinatorShardTest.java:1690-1752 tests the shard with mocks only. A reviewer would ask for one test with real group and offset state that combines the states and types filters, and covers a real share group and streams group, per the KIP test plan.\n- core/src/test/scala/unit/kafka/server/KafkaApisTest.scala is untouched, so the per-version `testListGroupsRequest` does not exercise the new field at v6.\n- ListGroupsOptions.java:94-98 documents the option with the KIP's three-line Javadoc. It omits the mixed-version `errors()` and `valid()` guidance that callers need, which the KIP compatibility section spells out.\n- The rest is clean: RequestResponseTest.java:869-911 and KafkaAdminClientConsumerGroupTest.java:394-489 are focused and readable, and the comment at KafkaAdminClientConsumerGroupTest.java:443-445 explains why a response is prepared that is never delivered.",
+        "Needs ordinary review fixes. `docs/getting-started/upgrade.md:38` ships `[KIP-1388](TODO)` as the link target. `GroupCoordinatorShard.java:911` has the share-type special case a reviewer would ask to justify or remove. Coordinator coverage for streams, share, and states-filter combinations rests on mocks (`GroupCoordinatorShardTest.java:1690-1754`), and `KafkaApisTest.testListGroupsRequest` is not extended to set the new field at v6. `KafkaAdminClientConsumerGroupTest.java:3282-3285` duplicates a matcher helper. The remaining code is clean: `OffsetMetadataManagerTest.java:3291-3404` covers pending, commit, abort, expiry, and snapshot isolation, and the comments describe current behavior.",
+        "A reviewer would ask for ordinary fixes. `docs/getting-started/upgrade.md:38` ships `[KIP-1388](TODO)` as the link target. `GroupCoordinatorShard.java:912` has the redundant share-type string filter. Coordinator tests are mock-based (`GroupCoordinatorShardTest.java:1689-1754`), so nothing exercises a real share group, a real streams group, or the flag combined with a states filter; the KIP test plan asks for each. `ListGroupsRequestTest.scala:263` loops `for (version <- 6 to latestVersion)`, which is a single iteration today. `KafkaAdminClientConsumerGroupTest.java:3284-3287` duplicates the existing request matcher. `testListGroupsRequireCommittedOffsetsOlderBrokerVersion` at `KafkaAdminClientConsumerGroupTest.java:432-452` asserts only `all()` and skips `errors()` and `valid()`. Production code needs no structural change."
+      ]
+    }
+  },
+  "mean": 4,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 3.7955
+}

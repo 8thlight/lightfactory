@@ -1,0 +1,204 @@
+diff --git a/streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java b/streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java
+index aecdf3f..ca5e707 100644
+--- a/streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java
++++ b/streams/src/main/java/org/apache/kafka/streams/KafkaStreams.java
+@@ -1215,53 +1215,80 @@ public class KafkaStreams implements AutoCloseable {
+ 
+     private Optional<String> removeStreamThread(final long timeoutMs) throws TimeoutException {
+         final long startMs = time.milliseconds();
+ 
+         if (isRunningOrRebalancing()) {
++            StreamThread removedThread = null;
+             synchronized (changeThreadCount) {
+                 // make a copy of threads to avoid holding lock
+                 for (final StreamThread streamThread : new ArrayList<>(threads)) {
+                     final boolean callingThreadIsNotCurrentStreamThread = !streamThread.getName().equals(Thread.currentThread().getName());
+-                    if (streamThread.isThreadAlive() && (callingThreadIsNotCurrentStreamThread || numLiveStreamThreads() == 1)) {
++                    final StreamThread.State threadState = streamThread.state();
++                    // skip threads that are already shutting down, e.g. a thread being replaced or one
++                    // targeted by a concurrent call to this method
++                    final boolean alreadyShuttingDown =
++                        threadState == StreamThread.State.PENDING_SHUTDOWN || threadState == StreamThread.State.DEAD;
++                    if (streamThread.isThreadAlive() && !alreadyShuttingDown
++                        && (callingThreadIsNotCurrentStreamThread || numLiveStreamThreads() == 1)) {
+                         log.info("Removing StreamThread {}", streamThread.getName());
+                         streamThread.shutdown(org.apache.kafka.streams.CloseOptions.GroupMembershipOperation.LEAVE_GROUP);
+-                        if (callingThreadIsNotCurrentStreamThread) {
+-                            final long remainingTimeMs = timeoutMs - (time.milliseconds() - startMs);
+-                            if (remainingTimeMs <= 0 || !streamThread.waitOnThreadState(StreamThread.State.DEAD, remainingTimeMs)) {
+-                                log.warn("{} did not shutdown in the allotted time.", streamThread.getName());
+-                                // Don't remove from threads until shutdown is complete. We will trim it from the
+-                                // list once it reaches DEAD, and if for some reason it's hanging indefinitely in the
+-                                // shutdown then we should just consider this thread.id to be burned
+-                            } else {
+-                                log.info("Successfully removed {} in {}ms", streamThread.getName(), time.milliseconds() - startMs);
+-                                threads.remove(streamThread);
+-                                queryableStoreProvider.removeStoreProviderForThread(streamThread.getName());
+-                            }
+-                        } else {
++                        if (!callingThreadIsNotCurrentStreamThread) {
+                             log.info("{} is the last remaining thread and must remove itself, therefore we cannot wait "
+                                 + "for it to complete shutdown as this will result in deadlock.", streamThread.getName());
++                            return completeStreamThreadRemoval(streamThread, timeoutMs, startMs);
+                         }
++                        removedThread = streamThread;
++                        break;
++                    }
++                }
++            }
+ 
+-                        final long cacheSizePerThread = cacheSizePerThread(numLiveStreamThreads());
+-                        log.info("Resizing thread cache due to thread removal, new cache size per thread is {}", cacheSizePerThread);
+-                        resizeThreadCache(cacheSizePerThread);
+-                        resizeMaxUncommittedBytes(maxUncommittedBytesPerThread(numLiveStreamThreads()));
+-                        final long remainingTimeMs = timeoutMs - (time.milliseconds() - startMs);
+-                        if (remainingTimeMs <= 0) {
+-                            throw new TimeoutException("Thread " + streamThread.getName() + " did not stop in the allotted time");
+-                        }
+-                        return Optional.of(streamThread.getName());
++            if (removedThread != null) {
++                // Wait for the thread to die without holding changeThreadCount. The target thread may need
++                // that lock to finish shutting down, e.g. when its uncaught exception handler replaces it
++                // via addStreamThread(). Holding the lock here would deadlock (KAFKA-20873).
++                final long remainingTimeMs = timeoutMs - (time.milliseconds() - startMs);
++                final boolean isDead = remainingTimeMs > 0
++                    && removedThread.waitOnThreadState(StreamThread.State.DEAD, remainingTimeMs);
++                synchronized (changeThreadCount) {
++                    if (isDead) {
++                        log.info("Successfully removed {} in {}ms", removedThread.getName(), time.milliseconds() - startMs);
++                        threads.remove(removedThread);
++                        queryableStoreProvider.removeStoreProviderForThread(removedThread.getName());
++                    } else {
++                        log.warn("{} did not shutdown in the allotted time.", removedThread.getName());
++                        // Don't remove from threads until shutdown is complete. We will trim it from the
++                        // list once it reaches DEAD, and if for some reason it's hanging indefinitely in the
++                        // shutdown then we should just consider this thread.id to be burned
+                     }
++                    return completeStreamThreadRemoval(removedThread, timeoutMs, startMs);
+                 }
+             }
+             log.warn("There are no threads eligible for removal");
+         } else {
+             log.warn("Cannot remove a stream thread when Kafka Streams client is in state {}", state());
+         }
+         return Optional.empty();
+     }
+ 
++    /**
++     * Resizes the caches of the remaining threads after a removal. Must be called while holding changeThreadCount.
++     */
++    private Optional<String> completeStreamThreadRemoval(final StreamThread streamThread,
++                                                         final long timeoutMs,
++                                                         final long startMs) throws TimeoutException {
++        final long cacheSizePerThread = cacheSizePerThread(numLiveStreamThreads());
++        log.info("Resizing thread cache due to thread removal, new cache size per thread is {}", cacheSizePerThread);
++        resizeThreadCache(cacheSizePerThread);
++        resizeMaxUncommittedBytes(maxUncommittedBytesPerThread(numLiveStreamThreads()));
++        final long remainingTimeMs = timeoutMs - (time.milliseconds() - startMs);
++        if (remainingTimeMs <= 0) {
++            throw new TimeoutException("Thread " + streamThread.getName() + " did not stop in the allotted time");
++        }
++        return Optional.of(streamThread.getName());
++    }
++
+     private int calculateMetricsRecordingLevel() {
+         final int recordingLevel;
+         final String recordingLevelString = applicationConfigs.getString(METRICS_RECORDING_LEVEL_CONFIG);
+         switch (recordingLevelString) {
+             case "INFO":
+diff --git a/streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java b/streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java
+index d9874f0..37d7e6c 100644
+--- a/streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java
++++ b/streams/src/test/java/org/apache/kafka/streams/KafkaStreamsTest.java
+@@ -91,10 +91,11 @@ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.Properties;
+ import java.util.Set;
+ import java.util.UUID;
++import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.CountDownLatch;
+ import java.util.concurrent.Executors;
+ import java.util.concurrent.ScheduledExecutorService;
+ import java.util.concurrent.ThreadFactory;
+ import java.util.concurrent.TimeUnit;
+@@ -797,10 +798,79 @@ public class KafkaStreamsTest {
+             assertEquals(Optional.of("processId-StreamThread-" + 1), streams.removeStreamThread());
+             assertEquals(oldSize - 1, streams.threads.size());
+         }
+     }
+ 
++    @Test
++    public void shouldNotHoldThreadCountLockWhileWaitingForRemovedThreadToDie() throws Exception {
++        prepareStreams();
++        final AtomicReference<StreamThread.State> state1 = prepareStreamThread(streamThreadOne, 1);
++        final AtomicReference<StreamThread.State> state2 = prepareStreamThread(streamThreadTwo, 2);
++        prepareThreadState(streamThreadOne, state1);
++        prepareThreadState(streamThreadTwo, state2);
++        when(streamThreadOne.groupInstanceID()).thenReturn(Optional.empty());
++        when(streamThreadOne.isThreadAlive()).thenReturn(true);
++        doAnswer(invocation -> {
++            state1.set(StreamThread.State.PENDING_SHUTDOWN);
++            return null;
++        }).when(streamThreadOne).shutdown(CloseOptions.GroupMembershipOperation.LEAVE_GROUP);
++        props.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, 1);
++
++        // Simulates the REPLACE_THREAD handler: the thread being removed calls addStreamThread()
++        // and cannot reach DEAD until that call returns. The test thread plays the role of the
++        // replacing StreamThread, because the static mock of StreamThread.create() is thread-local.
++        final CountDownLatch removerIsWaiting = new CountDownLatch(1);
++        final CountDownLatch replacementAdded = new CountDownLatch(1);
++        when(streamThreadOne.waitOnThreadState(eq(StreamThread.State.DEAD), anyLong())).thenAnswer(invocation -> {
++            removerIsWaiting.countDown();
++            // bounded wait so the test fails instead of hanging if the lock is still held
++            if (!replacementAdded.await(10, TimeUnit.SECONDS)) {
++                return false;
++            }
++            state1.set(StreamThread.State.DEAD);
++            return true;
++        });
++
++        try (final KafkaStreams streams = new KafkaStreams(getBuilderWithSource().build(), props, supplier, time)) {
++            streams.start();
++            waitForCondition(() -> streams.state() == KafkaStreams.State.RUNNING, 15L,
++                "Kafka Streams client did not reach state RUNNING");
++
++            final CompletableFuture<Optional<String>> removed =
++                CompletableFuture.supplyAsync(() -> streams.removeStreamThread(Duration.ofSeconds(30)));
++            assertTrue(removerIsWaiting.await(15, TimeUnit.SECONDS));
++
++            assertEquals(Optional.of("processId-StreamThread-2"), streams.addStreamThread());
++            replacementAdded.countDown();
++
++            assertEquals(Optional.of("processId-StreamThread-1"), removed.get(15, TimeUnit.SECONDS));
++            assertEquals(List.of(streamThreadTwo), streams.threads);
++        }
++    }
++
++    @Test
++    public void shouldNotRemoveThreadAlreadyShuttingDown() throws Exception {
++        prepareStreams();
++        final AtomicReference<StreamThread.State> state1 = prepareStreamThread(streamThreadOne, 1);
++        final AtomicReference<StreamThread.State> state2 = prepareStreamThread(streamThreadTwo, 2);
++        prepareThreadState(streamThreadOne, state1);
++        prepareThreadState(streamThreadTwo, state2);
++        when(streamThreadOne.isThreadAlive()).thenReturn(true);
++        when(streamThreadTwo.isThreadAlive()).thenReturn(true);
++        when(streamThreadTwo.waitOnThreadState(isA(StreamThread.State.class), anyLong())).thenReturn(true);
++        props.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, 2);
++        try (final KafkaStreams streams = new KafkaStreams(getBuilderWithSource().build(), props, supplier, time)) {
++            streams.start();
++            waitForCondition(() -> streams.state() == KafkaStreams.State.RUNNING, 15L,
++                "Kafka Streams client did not reach state RUNNING");
++            state1.set(StreamThread.State.PENDING_SHUTDOWN);
++
++            assertEquals(Optional.of("processId-StreamThread-2"), streams.removeStreamThread());
++            verify(streamThreadOne, never()).shutdown(CloseOptions.GroupMembershipOperation.LEAVE_GROUP);
++        }
++    }
++
+     @Test
+     public void shouldNotRemoveThreadWhenNotRunning() {
+         prepareStreams();
+         prepareStreamThread(streamThreadOne, 1);
+         props.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, 1);

@@ -1,0 +1,272 @@
+{
+  "case": "KAFKA-21366",
+  "label": "opus-rpi-1",
+  "arm": "rpi",
+  "model": "claude-opus-5-5",
+  "effort": null,
+  "started_at": "2026-12-04T22:27:47.657131+00:00",
+  "wall_seconds": 1635.0,
+  "timed_out": false,
+  "error": null,
+  "max_budget_usd": 100.0,
+  "results": [
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 14,
+      "duration_ms": 57567,
+      "total_cost_usd": 0.9768172,
+      "usage": {
+        "input_tokens": 26,
+        "cache_creation_input_tokens": 44091,
+        "cache_read_input_tokens": 585247,
+        "output_tokens": 5305,
+        "output_tokens_details": {
+          "thinking_tokens": 665
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 44091,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 596,
+            "cache_read_input_tokens": 55369,
+            "cache_creation_input_tokens": 3032,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3032
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 50,
+          "outputTokens": 11687,
+          "cacheReadInputTokens": 773521,
+          "cacheCreationInputTokens": 91180,
+          "webSearchRequests": 0,
+          "costUSD": 0.9768172,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1040,
+          "cacheCreationEphemeral5mInputTokens": 47089,
+          "cacheCreationEphemeral1hInputTokens": 44091,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "session_id": "5578376a-6fa2-496e-8c1b-28471bd50270"
+    },
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 1,
+      "duration_ms": 2280,
+      "total_cost_usd": 1.0165734,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3196,
+        "cache_read_input_tokens": 58401,
+        "output_tokens": 125,
+        "output_tokens_details": {
+          "thinking_tokens": 17
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 3196,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 125,
+            "cache_read_input_tokens": 58401,
+            "cache_creation_input_tokens": 3196,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3196
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 52,
+          "outputTokens": 11812,
+          "cacheReadInputTokens": 831922,
+          "cacheCreationInputTokens": 94376,
+          "webSearchRequests": 0,
+          "costUSD": 1.0165734,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1057,
+          "cacheCreationEphemeral5mInputTokens": 47089,
+          "cacheCreationEphemeral1hInputTokens": 47287,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "session_id": "5578376a-6fa2-496e-8c1b-28471bd50270"
+    },
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 74,
+      "duration_ms": 1568616,
+      "total_cost_usd": 7.242235185000001,
+      "usage": {
+        "input_tokens": 88,
+        "cache_creation_input_tokens": 150237,
+        "cache_read_input_tokens": 5941118,
+        "output_tokens": 63653,
+        "output_tokens_details": {
+          "thinking_tokens": 5595
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 150237,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 37,
+            "cache_read_input_tokens": 211493,
+            "cache_creation_input_tokens": 341,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 341
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model_usage": {
+        "claude-opus-5-5": {
+          "inputTokens": 190,
+          "outputTokens": 93759,
+          "cacheReadInputTokens": 7274772,
+          "cacheCreationInputTokens": 404158,
+          "webSearchRequests": 0,
+          "costUSD": 5.9442563999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 9723,
+          "cacheCreationEphemeral5mInputTokens": 206634,
+          "cacheCreationEphemeral1hInputTokens": 197524,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 156,
+          "outputTokens": 48465,
+          "cacheReadInputTokens": 1752449,
+          "cacheCreationInputTokens": 241443,
+          "webSearchRequests": 0,
+          "costUSD": 1.2638144000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2554,
+          "cacheCreationEphemeral5mInputTokens": 241443,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 74,
+          "outputTokens": 22298,
+          "cacheReadInputTokens": 695386,
+          "cacheCreationInputTokens": 128433,
+          "webSearchRequests": 0,
+          "costUSD": 0.03416438499999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 6761,
+          "cacheCreationEphemeral5mInputTokens": 128433,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "session_id": "5578376a-6fa2-496e-8c1b-28471bd50270"
+    }
+  ],
+  "cost_usd_last_result": 7.242235185000001,
+  "cost_usd_sum_of_results": 9.2356,
+  "num_turns": 89,
+  "continuations": 0,
+  "phases": [
+    {
+      "phase": "research",
+      "sent": true
+    },
+    {
+      "phase": "plan",
+      "sent": true
+    },
+    {
+      "phase": "implement",
+      "sent": true
+    }
+  ],
+  "approvals": 2,
+  "denials": 0,
+  "callback_calls": {
+    "Bash": 7,
+    "Edit": 10,
+    "AskUserQuestion": 2,
+    "Monitor": 1
+  },
+  "locked_paths": 6,
+  "workflow": {
+    "skills": [
+      "praxis:implement"
+    ],
+    "subagents": {
+      "Explore": 2,
+      "praxis:agent-impl": 5,
+      "praxis:agent-no-test": 2,
+      "praxis:agent-test": 6,
+      "praxis:agent-validate": 7,
+      "praxis:reuse-simplify-reviewer": 2,
+      "praxis:technical-project-manager": 4
+    },
+    "light_artifacts": [
+      "2026-12-04-listgroups-committed-offsets-filter-execution.md",
+      "listgroups-committed-offsets-filter-plan.md",
+      "listgroups-committed-offsets-filter-research.md"
+    ]
+  }
+}

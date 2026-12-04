@@ -1,0 +1,1063 @@
+{
+  "case": "KAFKA-21366",
+  "workdir": "/Users/kbuchanan/.cache/lightfactory-evals/runs/KAFKA-21366/opus-oneshot-1",
+  "own_tests": {
+    "targets": [
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest",
+      "org.apache.kafka.common.requests.RequestResponseTest",
+      "kafka.api.AuthorizerIntegrationTest",
+      "kafka.api.PlaintextAdminIntegrationTest",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest"
+    ],
+    "results": {
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupTransactionalOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupTransactionalOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOnTopicsDeletedWithZeroTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWhileInCompletingRebalanceState": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchAllOffsetsWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetFetchFromAdminClient": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchOffsetsWithRecreatedTopic": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testListGroupsWithRequireCommittedOffsetsAfterTransactionCompletes": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchAllOffsetsAtDifferentCommittedOffset": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupFetchOffsetsWithDeadGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOffsetDeletionsSensor": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGroupHasNoOffsetsReturnsTrueWhenGroupAbsentAndNoOpenTxn": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testReplayWithTombstoneAndPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitWithOffsetMetadataTooLarge": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testStreamsGroupTransactionalOffsetCommitWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testListGroupsWithRequireCommittedOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithFencedInstanceId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testStreamsGroupOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetFetchWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetDelete": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGroupHasNoOffsetsReturnsFalseWhenCommittedOffsetExists": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOffsetCommitsSensor": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetDeleteWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchOffsetsAtDifferentCommittedOffset": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetFetchWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOnTopicsDeletedWithMatchingTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testReplayTransactionEndMarkerKeepsTheMostRecentCommittedOffset": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testOffsetCommitWithUnknownGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithUnknownInstanceId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testStreamsGroupTransactionalOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetDeleteWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOnTopicsDeletedWithMixedTopicIds": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testDeleteGroupAllOffsetsWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitWithAssignmentEpochStale": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitWithAssignmentEpochValid": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsetsWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetFetchWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithDeadGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetDeleteWithErrors": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOffsetCommitsNumberMetricWithTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testGenericGroupTransactionalOffsetCommitWithUnknownGroupId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchOffsetsWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitFromAdminClient": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testSimpleGroupOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testListGroupsWithRequireCommittedOffsetsUsesCommittedState": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testReplayTransactionEndMarkerWithCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testConsumerGroupOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetDelete": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitWithOffsetMetadataTooLarge": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitResolvesTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testConsumerGroupTransactionalOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetFetchWithIllegalGenerationId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetFetchFromAdminClient": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetDeleteWithPendingTransactionalOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testListGroupsWithRequireCommittedOffsetsIncludesExpiredOffsetsUntilDeleted": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsetsGroupHasNoOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsetsWithPendingTransactionalOffsetsOnly": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupTransactionalOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testSimpleGroupOffsetCommitWithInstanceId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOnTopicsDeletedWithMismatchedTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchAllOffsetsWithUnknownGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitMaintainsSession": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testConsumerGroupTransactionalOffsetCommitWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchOffsetsWithTopicIds": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsetsEmptyOffsetExpirationCondition": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testDeleteGroupAllOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitWithZeroTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testTransactionalOffsetCommitWithUnknownGroupId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGroupHasNoOffsetsReturnsFalseWhenOpenTxnPending": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOffsetsExpiredSensor": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetFetchWithUnknownMemberId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithIllegalGeneration": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetDeleteWithErrors": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testConsumerGroupTransactionalOffsetCommitResolvesTopicId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testFetchOffsetsWithUnknownGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetDeleteWithErrors": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitFromAdminClient": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupFetchAllOffsetsWithDeadGroup": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsets": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitWithIllegalGenerationId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetCommitWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithRetentionTime": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetDelete": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testGenericGroupTransactionalOffsetCommitWithIllegalGenerationId": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.\"testReplay": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetFetchWithMemberIdAndEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupTransactionalOffsetCommit": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testOffsetsExpiredSensorWithNonEmptyRecords": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testGenericGroupOffsetCommitWithoutMemberIdAndGeneration": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testTransactionalReplay": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testStreamsGroupOffsetFetchWithMemberIdAndEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testConsumerGroupOffsetCommitWithStaleMemberEpoch": "passed",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testCleanupExpiredOffsetsGroupDoesNotExist": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithTopicWrite": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldInitTransactionsWhenAclSet": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchAllTopicPartitionsAuthorization": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupApiWithNoDeleteGroupAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPrefixAcls": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionWithTopicAndGroupRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAlterShareGroupOffsetsWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePermissionOnClusterToWriteToNonExistentTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePermissionOnClusterToReadFromNonExistentTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeClusterClusterAuthorizedOperationsWithDescribeAndAlterCluster": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateSummaryWithClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testZeroTopicIdForFetchVersionFrom13ToNewest": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testWriteShareGroupStateWithoutClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeGroupConfigsWithDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testUnauthorizedDeleteTopicsWithDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldSuccessfullyAbortTransactionAfterTopicAuthorizationException": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupDescribeWithoutGroupDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupHeartbeatWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupDescribeWithGroupDescribeAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeShareGroupOffsetsWithoutGroupDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testSendOffsetsWithNoConsumerGroupWriteAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionWithTopicDescribeOnlyAndGroupRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareFetchWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupOffsetsWithNoAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateWithoutClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeShareGroupOffsetsWithoutGroupDescribeOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAlterShareGroupOffsetsWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testTransactionalProducerTopicAuthorizationExceptionInCommit": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testEmptyTopicNameForFetchVersionFromOldestTo12": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchWithNoAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testAuthorizationFetchVersionFromOldestTo12": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumeUsingAssignWithNoAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testRetryProducerInitializationAfterPermissionFix": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testProduceWithTopicRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIncrementalAlterGroupConfigsWithAlterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testListOffsetsWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupStateWithoutClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupOffsetsWithoutTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupDescribeWithoutGroupDescribeOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreateAndCloseConsumerWithNoAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupDescribeWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupApiWithDeleteGroupAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testEmptyTopicNameForProduceVersionFromOldestTo12": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testTopicIdAuthorization": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testMetadataClusterAuthorizedOperationsWithDescribeAndAlterCluster": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupDescribeWithGroupDescribeAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupDescribeWithoutGroupDescribeOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testFetchConsumerRequest": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupDescribeWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteRecordsWithWildCardAuth": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithRegex": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testFetchFollowerRequest": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupOffsetsWithGroupDeleteAndTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testZeroTopicIdForProduceVersionFrom13ToNewest": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupOffsetsWithoutDeleteAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testListGroupApiWithRequireCommittedOffsets": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIdempotentProducerNoIdempotentWriteAclInProduce": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupOffsetsWithAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithoutGroupReadOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePermissionOnTopicToReadFromNonExistentTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeTopicConfigsAclWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIncrementalAlterGroupConfigsWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithRegexWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAlterShareGroupOffsetsWithoutTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionMatchingInternalTopicWithDescribeOnlyPermission": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testSimpleConsumeWithOffsetLookupAndNoGroupAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteTopicsWithWildCardAuth": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIncrementalAlterGroupConfigsWithoutAlterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizeByResourceTypeIsolationUnrelatedDenyWontDominateAllow": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumeWithTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldThrowTransactionalIdAuthorizationExceptionWhenNoTransactionAccessDuringSend": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeGroupConfigsWithoutDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithInternalTopicCreateAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePermissionOnTopicToWriteToNonExistentTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testMetadataWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupHeartbeatWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testProduceWithNoTopicAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupDescribeWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testProduceWithTopicWrite": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareFetchWithoutTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePartitionsWithWildCardAuth": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizeByResourceTypeWildcardResourceDenyDominate": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testUnauthorizedDeleteTopicsWithoutDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupDescribeWithGroupDescribeAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeShareGroupOffsetsWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeGroupApiWithGroupDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithRegexWithDifferentMemberAcls": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testWriteShareGroupStateWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithGroupReadAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizationWithTopicNotExisting": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testAuthorizationProduceVersionFromOldestTo12": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldNotIncludeUnauthorizedTopicsInDescribeTransactionsResponse": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testListOffsetsWithTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testListGroupApiWithAndWithoutListGroupAcls": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAlterShareGroupOffsetsWithoutGroupReadOrTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreatePermissionMetadataRequestAutoCreate": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupHeartbeatWithoutGroupReadOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupApiWithNoDeleteGroupAcl2": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumeWithTopicAndGroupRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionNotMatchingInternalTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testInitializeShareGroupStateWithClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareFetchWithGroupReadAndTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldSendSuccessfullyWhenIdempotentAndHasCorrectACL": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithoutInternalTopicCreateAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizeByResourceTypePrefixedResourceDenyDominate": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareFetchWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizeByResourceTypeMultipleAddAndRemove": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumeWithTopicWrite": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithoutGroupReadOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAlterShareGroupOffsetsWithGroupReadAndTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testInitializeShareGroupStateWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetsForLeaderEpochClusterPermission": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testTransactionalProducerTopicAuthorizationExceptionInSendCallback": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateWithClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareAcknowledgeWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithRegexWithTopicDescribeAclAddedAndRemoved": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupHeartbeatWithGroupReadAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testTransactionalProducerInitTransactionsNoWriteTransactionalIdAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testMetadataClusterAuthorizedOperationsWithoutDescribeCluster": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIncrementalAlterConfigsRequestRequiresClusterPermissionForBrokerLogger": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeClusterClusterAuthorizedOperationsWithoutDescribeCluster": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchWithNoGroupAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareFetchWithoutGroupReadOrTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithNoAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testUnauthorizedCreatePartitions": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateSummaryWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeShareGroupOffsetsWithGroupDescribeAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteGroupOffsetsWithDeleteAclWithoutTopicAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupOffsetsWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumeWithoutTopicDescribeAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testClusterId": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldThrowTransactionalIdAuthorizationExceptionWhenNoTransactionAccessOnEndTransaction": "passed",
+      "kafka.api.AuthorizerIntegrationTest.shouldThrowTransactionalIdAuthorizationExceptionWhenNoTransactionAccessOnSendOffsetsToTxn": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithNoGroupAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testHostAddressBasedAcls": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testTransactionalProducerInitTransactionsNoDescribeTransactionalIdAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizeByResourceTypeDenyTakesPrecedence": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupStateWithClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testUnauthorizedDeleteRecordsWithDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateSummaryWithoutClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupDescribeWithoutGroupDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupDescribeWithoutGroupDescribeOrTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCreateTopicAuthorizationWithClusterCreate": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testInitializeShareGroupStateWithoutClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareGroupHeartbeatWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupOffsetsWithoutGroupDeleteOrTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchWithTopicAndGroupRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeShareGroupOffsetsWithoutTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testAuthorizationWithTopicExisting": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testUnauthorizedDeleteRecordsWithoutDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupOffsetsWithoutGroupDeleteAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupDescribeWithoutGroupDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testMetadataWithTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testProduceWithTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDeleteShareGroupStateWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeGroupApiWithNoGroupAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testPatternSubscriptionMatchingInternalTopic": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeGroupConfigsWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupHeartbeatWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.\"testStreamsGroupDescribeWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareAcknowledgeWithGroupReadAndTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testWriteShareGroupStateWithClusterAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testConsumerGroupHeartbeatWithGroupReadAndTopicDescribeAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testSendOffsetsWithNoConsumerGroupDescribeAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testListTransactionsAuthorization": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchTopicDescribe": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareAcknowledgeWithoutGroupReadOrTopicReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testCommitWithTopicAndGroupRead": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testShareAcknowledgeFetchWithoutGroupReadAcl": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testOffsetFetchMultipleGroupsAuthorization": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testIdempotentProducerNoIdempotentWriteAclInInitProducerId": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testReadShareGroupStateWithOperationAll": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testSimpleConsumeWithExplicitSeekAndNoGroupAccess": "passed",
+      "kafka.api.AuthorizerIntegrationTest.testDescribeTopicAclWithOperationAll": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testCreateDeleteTopics": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAuthorizedOperations": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteStreamsGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsForLog4jLogLevels": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAppendConfigToExistentValue": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsForLog4jLogLevelsCannotResetRootLogger": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testInvalidAlterPartitionReassignments": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAppendAlreadyExistsConfigsAndSubtractNotExistsConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testInvalidAlterConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListConsumerGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersNoop": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteShareGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAlterLogDirsAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsDeleteBrokerConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeProducers": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersAndNoop": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testCreatePartitionWithOptionRetryOnQuotaViolation": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectPreferredLeaders": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteConsumerGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeClassicGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListReassignmentsDoesNotShowNonReassigningPartitions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testConsumeAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListGroupsWithRequireCommittedOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListStreamsGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testReplicaCanFetchFromLogStartOffsetAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testConsumerGroupWithMemberRemoval": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsForLog4jLogLevelsDoesNotWorkWithInvalidConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeConfigsForLog4jLogLevels": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testShareGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListConfigResources": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListTransactions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testConsumerGroupWithMemberMigration": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsDeleteAndSetBrokerConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeStreamsGroupsNotReady": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsForLog4jLogLevelsCanResetLoggerToCurrentRoot": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeStreamsGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testLongTopicNames": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListShareGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeStreamsGroupsWithTopologyDescription": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteStreamsGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testOffsetsForTimesAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListReassignmentsDoesNotShowDeletedPartitions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeUserScramCredentials": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteRecordsWithException": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeStreamsGroupsForStatelessTopology": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAlterReplicaLogDirs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testLogStartOffsetCheckpoint": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAlterShareGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAclOperations": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersForManyPartitions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeTransactions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAbortTransaction": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersForUnknownPartitions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDefaultNameQuotaIsNotEqualToDefaultQuota": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testCreateTopicsReturnsConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterAndDescribeGroupConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListConsumerGroups": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testIncrementalAlterConfigsForLog4jLogLevelsCanSetToRootLogger": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDescribeAndAlterConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersForAllPartitions": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testLogStartOffsetAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testGroupConfigEvaluatedAfterBrokerRestart": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testDeleteRecordsAfterCorruptRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersForOnePartition": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testValidIncrementalAlterConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testListClientMetricsResources": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testInvalidIncrementalAlterConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testSeekAfterDeleteRecords": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAlterStreamsGroupOffsets": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testNullConfigs": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testConsumerGroupsDeprecatedConsumerGroupState": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testAppendConfigToEmptyDefaultValue": "passed",
+      "kafka.api.PlaintextAdminIntegrationTest.testElectUncleanLeadersWhenNoLiveBrokers": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsOptionsWithBatchedApi": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithTypes": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithProtocolTypes": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedMetadataFailure": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeNonConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsetsWithNoOffsetFetchBatching": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsEmptyGroupType": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeClassicGroupsWithAuthorizedOperationsOmitted": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeClassicGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsFindCoordinatorRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithProtocolTypes": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsFindCoordinatorNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteMultipleConsumerGroupsWithOlderBroker": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupDefaultReason": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsEmptyProtocol": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsetsWithNoFindCoordinatorBatching": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeMultipleConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupsWithAuthorizedOperationsOmitted": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeMultipleClassicGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithoutRequireCommittedOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsFindCoordinatorRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsMixedBrokerVersions": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithTypes": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithStatesOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithStates": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithStates": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupsGroupIdNotFound": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsMetadataFailure": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsMetadataFailure": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecated": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsNumRetries": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithTypesOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupTruncatesReason": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsFindCoordinatorNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsWithOlderBroker": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeOldAndNewConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupReason": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsets": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithStatesOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithTypesOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitRetryBackoff": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeGroupsWithBothUnsupportedApis": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithTypes": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroup": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithTypesOlderBrokerVersion": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitWithMultipleErrors": "passed",
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsNonRetriableErrors": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testProtocolTypes": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testConsumerGroupStates": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testTypes": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForShareGroups": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForConsumerGroups": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testGroupStates": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForStreamsGroups": "passed",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testRequireCommittedOffsets": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsing": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testValidApiVersionsRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.cannotUseFindCoordinatorV0ToFindTransactionCoordinator": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsingFallback": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidSaslHandShakeRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchRequestIsolationLevel": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testCreateTopicRequestV3FailsIfNoPartitionsOrReplicas": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testResponseHeader": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerialization": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.verifyFetchResponseFullWrites": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testListConfigResourcesRequestV0FailsWithConfigResourceTypeOtherThanClientMetrics": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.fetchResponseVersionTest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testJoinGroupRequestV0RebalanceTimeout": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchResponseV4": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testShareFetchResponseShouldNotHaveNullRecords": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidApiVersionsRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsingFallbackException": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV3FailsWithStates": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testDeletableTopicResultErrorMessageIsNullByDefault": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionsSerialization": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testKip219BoundariesAreStillNeeded": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.produceRequestToStringTest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithInconsistentHeaderVersion": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithInconsistentHeaderApiKey": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testStreamsGroupDescribeRequestV0RejectsIncludeTopologyDescription": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testDeleteGroupsResponseV3PreservesErrorMessage": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testValidTaggedFieldsWithSaslAuthenticateRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testBatchedFindCoordinatorRequestSerialization": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testCreateTopicRequestV0FailsIfValidateOnly": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestFailsWithRequireCommittedOffsetsBeforeV6": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testUnregisterBrokerResponseWithUnknownServerError": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testStreamsGroupDescribeResponseV0RejectsTopologyDescriptionFields": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestWithoutRequireCommittedOffsetsIsUnchanged": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializationSpecialCases": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSaslAuthenticateRequestResponseToStringMasksSensitiveData": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseWithNotUnsupportedError": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchRequestWithMetadata": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testUnregisterControllerResponseWithUnknownServerError": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestWithRequireCommittedOffsetsNotDowngradedByTypesFilter": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testKip219BoundariesHaveThrottleTimeField": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testProduceRequestPartitionSize": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchResponseShouldNotHaveNullRecords": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidTaggedFieldsWithSaslAuthenticateRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testInitProducerIdRequestVersions": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionsRequestBeforeV3Validation": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testClientThrottleForCommonResponses": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidSaslAuthenticateRequest": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testErrorCountsIncludesNone": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithHeader": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseWithUnsupportedError": "passed",
+      "org.apache.kafka.common.requests.RequestResponseTest.produceRequestGetErrorResponseTest": "passed"
+    },
+    "error": null
+  },
+  "hidden_tests": {
+    "primary": "ticket",
+    "resolved": true,
+    "suites": {
+      "ticket": {
+        "fail_to_pass": {
+          "kafka.api.AuthorizerIntegrationTest.testListGroupApiWithRequireCommittedOffsets": {
+            "passed": 3,
+            "runs": 3
+          },
+          "kafka.api.PlaintextAdminIntegrationTest.testListGroupsWithRequireCommittedOffsets": {
+            "passed": 3,
+            "runs": 3
+          },
+          "kafka.server.ListGroupsRequestTest.testListGroupsWithRequireCommittedOffsets": {
+            "passed": 3,
+            "runs": 3
+          },
+          "kafka.server.ListGroupsRequestTest.testListGroupsWithRequireCommittedOffsetsForStreamsAndShareGroups": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsMixedBrokerVersions": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsOlderBrokerVersion": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testRequireCommittedOffsets": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV4FailsWithRequireCommittedOffsetsAndDowngradableTypes": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV5FailsWithRequireCommittedOffsets": {
+            "passed": 3,
+            "runs": 3
+          }
+        },
+        "resolved": true
+      }
+    },
+    "pass_to_pass": {
+      "kafka.server.ListGroupsRequestTest.testListGroupsWithNewConsumerGroupProtocol": {
+        "passed": 3,
+        "runs": 3
+      },
+      "kafka.server.ListGroupsRequestTest.testListGroupsWithOldConsumerGroupProtocol": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsets": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsFindCoordinatorNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsFindCoordinatorRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testAlterConsumerGroupOffsetsRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsets": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsetsWithNoFindCoordinatorBatching": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testBatchedListConsumerGroupOffsetsWithNoOffsetFetchBatching": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsets": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsFindCoordinatorNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsFindCoordinatorRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupOffsetsRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteConsumerGroupsWithOlderBroker": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDeleteMultipleConsumerGroupsWithOlderBroker": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeClassicGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeClassicGroupsWithAuthorizedOperationsOmitted": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupsGroupIdNotFound": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeConsumerGroupsWithAuthorizedOperationsOmitted": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeGroupsWithBothUnsupportedApis": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeMultipleClassicGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeMultipleConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeNonConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testDescribeOldAndNewConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsets": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsOptionsWithBatchedApi": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupOffsetsRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecated": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedMetadataFailure": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithStates": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithStatesOlderBrokerVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsDeprecatedWithTypesOlderBrokerVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsMetadataFailure": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithProtocolTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithStates": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithStatesOlderBrokerVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListConsumerGroupsWithTypesOlderBrokerVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsEmptyGroupType": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsEmptyProtocol": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsMetadataFailure": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithProtocolTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithTypesOlderBrokerVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testOffsetCommitWithMultipleErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroup": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupDefaultReason": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupNonRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupNumRetries": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupReason": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupRetriableErrors": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupRetryBackoff": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testRemoveMembersFromGroupTruncatesReason": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testConsumerGroupStates": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForConsumerGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForShareGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testForStreamsGroups": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testGroupStates": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testProtocolTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testTypes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.cannotUseFindCoordinatorV0ToFindTransactionCoordinator": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.fetchResponseVersionTest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.produceRequestGetErrorResponseTest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.produceRequestToStringTest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsing": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsingFallback": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseParsingFallbackException": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseWithNotUnsupportedError": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionResponseWithUnsupportedError": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionsRequestBeforeV3Validation": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testApiVersionsSerialization": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testBatchedFindCoordinatorRequestSerialization": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testClientThrottleForCommonResponses": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testCreateTopicRequestV0FailsIfValidateOnly": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testCreateTopicRequestV3FailsIfNoPartitionsOrReplicas": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testDeletableTopicResultErrorMessageIsNullByDefault": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testDeleteGroupsResponseV3PreservesErrorMessage": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testErrorCountsIncludesNone": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchRequestIsolationLevel": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchRequestWithMetadata": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchResponseShouldNotHaveNullRecords": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testFetchResponseV4": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testInitProducerIdRequestVersions": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidApiVersionsRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidSaslAuthenticateRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidSaslHandShakeRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testInvalidTaggedFieldsWithSaslAuthenticateRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testJoinGroupRequestV0RebalanceTimeout": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testKip219BoundariesAreStillNeeded": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testKip219BoundariesHaveThrottleTimeField": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testListConfigResourcesRequestV0FailsWithConfigResourceTypeOtherThanClientMetrics": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV3FailsWithStates": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testProduceRequestPartitionSize": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testResponseHeader": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSaslAuthenticateRequestResponseToStringMasksSensitiveData": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerialization": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializationSpecialCases": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithHeader": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithInconsistentHeaderApiKey": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testSerializeWithInconsistentHeaderVersion": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testShareFetchResponseShouldNotHaveNullRecords": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testStreamsGroupDescribeRequestV0RejectsIncludeTopologyDescription": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testStreamsGroupDescribeResponseV0RejectsTopologyDescriptionFields": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testUnregisterBrokerResponseWithUnknownServerError": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testUnregisterControllerResponseWithUnknownServerError": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testValidApiVersionsRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.testValidTaggedFieldsWithSaslAuthenticateRequest": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.common.requests.RequestResponseTest.verifyFetchResponseFullWrites": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "regressions": [],
+    "errors": [
+      null,
+      null,
+      null
+    ]
+  },
+  "coupled_tests": {
+    "passed": 0,
+    "failed": [],
+    "total": 0,
+    "error": "gradle exited 1; see coupled.log"
+  }
+}
