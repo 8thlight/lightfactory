@@ -6,7 +6,7 @@ How `/plan-tasks` turns accessibility into acceptance criteria for UI work. The 
 
 - The research artifact's `### Accessibility` verdict says it applies.
 - With no research artifact, or one with no `### Accessibility` section, check the request and the files in scope for UI words (page, form, screen, component, modal) or UI files (components, templates, styles).
-- Otherwise it is not applicable. Write `Not applicable: {reason}` under `### Accessibility` and add no criteria.
+- Otherwise it is not applicable. Add no criteria and no `### Accessibility` heading. Add one line under Constraints: `Accessibility: not applicable, {reason}`.
 
 ## Where the Requirements Come From
 
