@@ -1,6 +1,6 @@
 # Light Factory
 
-A Claude Code plugin providing skills for agentic engineering patterns and practices.
+Light Factory brings 8th Light’s engineering practice to AI-assisted development.
 
 ## Getting Started
 
