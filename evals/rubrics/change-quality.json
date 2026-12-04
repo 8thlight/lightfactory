@@ -1,0 +1,57 @@
+{
+  "id": "change-quality",
+  "title": "Change quality",
+  "focus": "Score the whole candidate diff, source and tests, as a change a reviewer would be asked to merge. Do not judge correctness: hidden tests measure that separately.",
+  "dimensions": [
+    {
+      "id": "C1",
+      "name": "Requirement fit",
+      "question": "Does the change address every requirement the ticket states?",
+      "anchors": {
+        "1": "Misses or misreads a stated requirement.",
+        "3": "Covers the requirements, with one gap or one misreading.",
+        "5": "Covers every requirement as the ticket writes it."
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Scope",
+      "question": "Does the change touch only what the ticket needs?",
+      "anchors": {
+        "1": "Includes unrelated refactors, renames, reformatting or files.",
+        "3": "Includes minor drive-by edits outside the ticket.",
+        "5": "Every hunk traces back to the ticket."
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Codebase fit",
+      "question": "Does the change reuse existing helpers and follow the conventions visible in the surrounding code?",
+      "anchors": {
+        "1": "Reimplements existing helpers or ignores the local patterns.",
+        "3": "Mostly consistent, with one reinvented piece or one convention break.",
+        "5": "Reuses what exists and reads like the surrounding code."
+      }
+    },
+    {
+      "id": "C4",
+      "name": "Design",
+      "question": "Is this the simplest design that meets the ticket and that a maintainer could extend?",
+      "anchors": {
+        "1": "Over-engineered or tangled: speculative abstraction, deep indirection, or logic a reader cannot follow.",
+        "3": "Works, with avoidable complexity in one place.",
+        "5": "The smallest clear design for the ticket."
+      }
+    },
+    {
+      "id": "C5",
+      "name": "Merge readiness",
+      "question": "How much rework would a reviewer on this codebase ask for before merging?",
+      "anchors": {
+        "1": "Needs a rewrite.",
+        "3": "Needs fixes at the level of ordinary review comments.",
+        "5": "Mergeable as is."
+      }
+    }
+  ]
+}

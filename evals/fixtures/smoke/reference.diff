@@ -1,0 +1,20 @@
+diff --git a/src/cart.py b/src/cart.py
+--- a/src/cart.py
++++ b/src/cart.py
+@@ -1,2 +1,2 @@
+ def total(items):
+-    return sum(items)
++    return round(sum(items), 2)
+diff --git a/tests/test_cart.py b/tests/test_cart.py
+--- a/tests/test_cart.py
++++ b/tests/test_cart.py
+@@ -1,0 +1,8 @@
++from src.cart import total
++
++
++def test_total_rounds_to_cents():
++    assert total([0.1, 0.2]) == 0.3
++
++
++def test_empty_cart_totals_zero():
++    assert total([]) == 0

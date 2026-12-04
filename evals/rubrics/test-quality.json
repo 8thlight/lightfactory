@@ -1,0 +1,58 @@
+{
+  "id": "test-quality",
+  "title": "Test quality",
+  "requires_tests": true,
+  "focus": "Score only the tests the candidate diff adds or changes. Use the reference diff's tests as a checklist of behavior worth covering, not as the required shape. Do not judge whether the tests pass.",
+  "dimensions": [
+    {
+      "id": "T1",
+      "name": "Acceptance coverage",
+      "question": "Does each acceptance criterion in the ticket have a test?",
+      "anchors": {
+        "1": "Most criteria have no test.",
+        "3": "The main path is tested, one criterion is not.",
+        "5": "Every criterion has at least one test."
+      }
+    },
+    {
+      "id": "T2",
+      "name": "Edge and error cases",
+      "question": "Do the tests cover the boundaries and failure paths the ticket implies?",
+      "anchors": {
+        "1": "No edge or error cases.",
+        "3": "Some obvious edge cases, gaps in failure paths.",
+        "5": "Covers the boundaries and failure paths the ticket implies."
+      }
+    },
+    {
+      "id": "T3",
+      "name": "Behavior focus",
+      "question": "Do the tests exercise public behavior, so they would survive a refactor of the implementation?",
+      "anchors": {
+        "1": "Asserts on internals, private state, or mocks the subject under test.",
+        "3": "Mixed: some tests coupled to implementation details.",
+        "5": "Tests public behavior only."
+      }
+    },
+    {
+      "id": "T4",
+      "name": "Assertion strength",
+      "question": "Would the assertions fail on a plausible wrong output?",
+      "anchors": {
+        "1": "Asserts only truthiness, non-null, or that no exception was raised.",
+        "3": "Specific assertions, with some weak ones.",
+        "5": "Every assertion would fail on a plausible wrong output."
+      }
+    },
+    {
+      "id": "T5",
+      "name": "Suite fit",
+      "question": "Do the tests use the existing suite's fixtures, helpers, naming and layout?",
+      "anchors": {
+        "1": "Ignores the suite's fixtures, helpers and naming.",
+        "3": "Mostly consistent, one break.",
+        "5": "Reads like the existing suite."
+      }
+    }
+  ]
+}
