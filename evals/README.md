@@ -9,7 +9,8 @@ This directory holds the ticket cases, the harness that prepares and grades them
 ```
 evals/
 ├── cases/
-│   └── KAFKA-20873/          # case.json, ticket.md (JIRA text), ticket-scoped.patch
+│   ├── KAFKA-20873/          # case.json, ticket.md (JIRA text), ticket-scoped.patch
+│   └── KAFKA-21366/          # case.json, ticket.md (JIRA text and KIP-1388)
 ├── arms/
 │   ├── run_arm.py            # run one arm on one case, headless and isolated
 │   ├── policy.py             # isolation rules and prompts
@@ -52,6 +53,15 @@ The ticket reports a deadlock in Kafka Streams between `removeStreamThread` and 
 - The new unit tests in `KafkaStreamsTest` and `StreamThreadTest` mock `StreamThread.shutdown(...)` returning `boolean`. The reference fix changes that method from `void` to `boolean`, so these tests are coupled tests.
 - On the base commit, both fail-to-pass tests reproduce the deadlock. `KafkaStreams.close()` then waits forever, until the class-level `@Timeout(600)` fails the test. Each hidden-test run on a candidate that still deadlocks takes about 20 minutes.
 - The build needs JDK 25: `mise install java@temurin-25`.
+
+### KAFKA-21366
+
+The ticket tracks KIP-1388, which adds `ListGroupsOptions.requireCommittedOffsets(boolean)` and a `RequireCommittedOffsets` field in ListGroups v6. With the option set, the group coordinator lists only groups with at least one committed offset. `ticket.md` holds the JIRA text and the KIP converted to markdown. The reference fix is apache/kafka PR 24071. It changes the admin client, the request builder, the protocol JSON and the group coordinator, and adds tests in clients, core and group-coordinator.
+
+- The `ticket` suite runs the PR's admin client, request, broker (`ListGroupsRequestTest`) and integration tests. They use only the interfaces the KIP names, so any fix that follows the KIP can pass them.
+- A fix that marks ListGroups v6 as unstable fails the broker and integration tests. The KIP specifies v6 as a released version.
+- The group coordinator tests call internals the reference fix adds, such as `OffsetMetadataManager.hasCommittedOffsets`, so they are coupled tests.
+- On the base commit, the hidden test files do not compile, because `requireCommittedOffsets` does not exist. Validation therefore checks pass-to-pass tests on the reference only.
 
 ## Harness
 

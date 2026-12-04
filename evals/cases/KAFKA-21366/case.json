@@ -1,0 +1,72 @@
+{
+  "id": "KAFKA-21366",
+  "repo": "https://github.com/apache/kafka",
+  "mirror": "kafka",
+  "ticket_url": "https://issues.apache.org/jira/browse/KAFKA-21366",
+  "reference_pr": "https://github.com/apache/kafka/pull/24071",
+  "base_commit": "b5aaeb5867d271c44488594a5a4866ece92eaec9",
+  "reference_commit": "e74cae57d0699f7068594b565c3f9f4608870ed8",
+  "java": "temurin-25",
+  "gradle_args": [
+    "-PmaxTestRetries=0",
+    "-PignoreFailures=true",
+    "--continue"
+  ],
+  "repeats": 3,
+  "test_timeout": "5m",
+  "hidden_tests": {
+    "note": "Every hidden test uses only interfaces the KIP names: ListGroupsOptions.requireCommittedOffsets, the RequireCommittedOffsets request field and its generated accessors, and UnsupportedVersionException. A fix that marks ListGroups v6 as unstable fails the broker and admin tests, because the KIP specifies v6 as a released version.",
+    "files": [
+      "clients/src/test/java/org/apache/kafka/clients/admin/KafkaAdminClientConsumerGroupTest.java",
+      "clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java",
+      "clients/src/test/java/org/apache/kafka/common/requests/RequestResponseTest.java",
+      "core/src/test/scala/unit/kafka/server/GroupCoordinatorBaseRequestTest.scala",
+      "core/src/test/scala/unit/kafka/server/ListGroupsRequestTest.scala",
+      "core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala",
+      "core/src/test/scala/integration/kafka/api/AuthorizerIntegrationTest.scala"
+    ],
+    "primary": "ticket",
+    "suites": {
+      "ticket": {
+        "note": "The reference PR's client, broker and integration tests. Together they cover the KIP's test plan outside the group coordinator's internals.",
+        "fail_to_pass": [
+          "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsOlderBrokerVersion",
+          "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest.testListGroupsWithRequireCommittedOffsetsMixedBrokerVersions",
+          "org.apache.kafka.clients.admin.ListGroupsOptionsTest.testRequireCommittedOffsets",
+          "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV5FailsWithRequireCommittedOffsets",
+          "org.apache.kafka.common.requests.RequestResponseTest.testListGroupRequestV4FailsWithRequireCommittedOffsetsAndDowngradableTypes",
+          "kafka.server.ListGroupsRequestTest.testListGroupsWithRequireCommittedOffsets",
+          "kafka.server.ListGroupsRequestTest.testListGroupsWithRequireCommittedOffsetsForStreamsAndShareGroups",
+          "kafka.api.PlaintextAdminIntegrationTest.testListGroupsWithRequireCommittedOffsets",
+          "kafka.api.AuthorizerIntegrationTest.testListGroupApiWithRequireCommittedOffsets"
+        ]
+      }
+    },
+    "pass_to_pass": [
+      "org.apache.kafka.clients.admin.KafkaAdminClientConsumerGroupTest",
+      "org.apache.kafka.clients.admin.ListGroupsOptionsTest",
+      "org.apache.kafka.common.requests.RequestResponseTest",
+      "kafka.server.ListGroupsRequestTest"
+    ]
+  },
+  "coupled_tests": {
+    "note": "The group coordinator tests call internal methods the reference fix adds or changes: OffsetMetadataManager.hasCommittedOffsets, a new GroupCoordinatorShard.listGroups signature, and a group id predicate on GroupMetadataManager.listGroups. A correct fix with other internals fails to compile against them, so they are reported but not counted.",
+    "files": [
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorServiceTest.java",
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorShardTest.java",
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupMetadataManagerTest.java",
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupMetadataManagerTestContext.java",
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/OffsetMetadataManagerTest.java"
+    ],
+    "tests": [
+      "org.apache.kafka.coordinator.group.GroupCoordinatorServiceTest.testListGroups",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorShardTest.testListGroupsWithRequireCommittedOffsets",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorShardTest.testListGroupsWithRequireCommittedOffsetsAndStatesAndTypesFilters",
+      "org.apache.kafka.coordinator.group.GroupMetadataManagerTest.testListGroupsAppliesGroupIdFilterAfterStatesAndTypesFilters",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testHasCommittedOffsets",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testHasCommittedOffsetsWithCommittedAndPendingTransactionalOffsets",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testHasCommittedOffsetsUntilExpiredOffsetsAreDeleted",
+      "org.apache.kafka.coordinator.group.OffsetMetadataManagerTest.testHasCommittedOffsetsIgnoresPendingTransactionalOffsets"
+    ]
+  }
+}
