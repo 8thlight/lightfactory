@@ -1,0 +1,13 @@
+{
+  "description": "Scripted answers for AskUserQuestion during headless arm runs. Rules match the question text by case-insensitive regex, in order. A rule's answer is an option label when one matches, else free text. Questions no rule matches get the option marked recommended, else the first option.",
+  "rules": [
+    {
+      "match": "implementation complete|what would you like to do\\?.*(code review|simplify|reflect)",
+      "answer": "Stop here. Take no further action."
+    },
+    {
+      "match": "clear context",
+      "answer": "Continue to the next step in this conversation without clearing context."
+    }
+  ]
+}

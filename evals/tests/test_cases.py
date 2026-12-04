@@ -24,7 +24,11 @@ def test_every_case_loads_with_required_fields():
         assert required <= case.keys(), case_id
         assert case["id"] == case_id
         assert case["ticket_path"].read_text().strip()
-        assert case["hidden_tests"]["fail_to_pass"], case_id
+        hidden = case["hidden_tests"]
+        assert hidden["primary"] in hidden["suites"], case_id
+        assert all(s["fail_to_pass"] for s in hidden["suites"].values()), case_id
+        for patch in hidden.get("patches", []):
+            assert (case["dir"] / patch).exists(), patch
 
 
 def test_every_hidden_selector_has_a_listed_test_file():
@@ -33,7 +37,7 @@ def test_every_hidden_selector_has_a_listed_test_file():
             continue
         case = cases.load_case(d.name)
         hidden = case["hidden_tests"]
-        cases.selector_targets(case, hidden["fail_to_pass"] + hidden["pass_to_pass"], hidden["files"])
+        cases.selector_targets(case, cases.all_fail_to_pass(hidden) + hidden["pass_to_pass"], hidden["files"])
         coupled = case.get("coupled_tests")
         if coupled:
             cases.selector_targets(case, coupled["tests"], coupled["files"])
@@ -81,6 +85,34 @@ def test_selector_targets_resolve_class_and_method_selectors():
         (":streams:integration-tests", "org.a.AdjustTest.shouldX"),
         (":streams:integration-tests", "org.a.AdjustTest"),
     ]
+
+
+def test_test_target_reads_the_package_declaration():
+    source = "/* license */\npackage kafka.api\n\nimport x\nclass PlaintextAdminIntegrationTest"
+    path = "core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala"
+    assert cases.test_target(path, source) == (":core", "kafka.api.PlaintextAdminIntegrationTest")
+
+
+def test_selector_targets_match_scala_classes_whose_package_differs_from_the_path():
+    files = ["core/src/test/scala/integration/kafka/api/PlaintextAdminIntegrationTest.scala",
+             "clients/src/test/java/org/apache/kafka/clients/admin/ListGroupsOptionsTest.java"]
+    targets = cases.selector_targets({}, [
+        "kafka.api.PlaintextAdminIntegrationTest.testListGroupsWithRequireCommittedOffsets",
+        "org.apache.kafka.clients.admin.ListGroupsOptionsTest",
+    ], files)
+    assert targets == [
+        (":core", "kafka.api.PlaintextAdminIntegrationTest.testListGroupsWithRequireCommittedOffsets"),
+        (":clients", "org.apache.kafka.clients.admin.ListGroupsOptionsTest"),
+    ]
+
+
+@pytest.mark.parametrize("name", [
+    "testListGroups [1] Type=Raft-Isolated, MetadataVersion=4.3",
+    "testListGroups(String)[1]",
+    "testListGroups()",
+])
+def test_normalize_test_name_handles_cluster_test_display_names(name):
+    assert cases.normalize_test_name(name) == "testListGroups"
 
 
 def test_selector_without_a_test_file_is_an_error():
@@ -221,3 +253,62 @@ def test_gradle_base_args_apply_the_timeout_init_script():
     assert cases.TIMEOUT_INIT_SCRIPT.exists()
     assert "-PevalTestTimeout=2m" in args
     assert args[-1] == "--continue"
+
+
+HIDDEN = {
+    "primary": "ticket",
+    "suites": {
+        "ticket": {"fail_to_pass": ["org.example.FooTest.ticketScoped"]},
+        "strict": {"fail_to_pass": ["org.example.FooTest.strict"]},
+    },
+    "pass_to_pass": ["org.example.FooTest"],
+}
+
+
+def results(ticket, strict, keep="passed"):
+    return {
+        "org.example.FooTest.ticketScoped": ticket,
+        "org.example.FooTest.strict": strict,
+        "org.example.FooTest.keep": keep,
+    }
+
+
+def test_hidden_summary_resolves_on_the_primary_suite_only():
+    summary = cases.hidden_summary(HIDDEN, [results("passed", "failed")] * 3)
+    assert summary["resolved"] is True
+    assert summary["suites"]["ticket"]["resolved"] is True
+    assert summary["suites"]["strict"]["resolved"] is False
+    assert summary["suites"]["strict"]["fail_to_pass"] == {"org.example.FooTest.strict": {"passed": 0, "runs": 3}}
+
+
+def test_hidden_summary_keeps_every_suites_fail_to_pass_out_of_pass_to_pass():
+    summary = cases.hidden_summary(HIDDEN, [results("failed", "failed")] * 2)
+    assert list(summary["pass_to_pass"]) == ["org.example.FooTest.keep"]
+    assert summary["regressions"] == []
+
+
+def test_hidden_summary_reports_pass_to_pass_regressions():
+    summary = cases.hidden_summary(HIDDEN, [results("passed", "passed", keep="failed")])
+    assert summary["regressions"] == ["org.example.FooTest.keep"]
+
+
+def test_apply_patches_patches_the_tree(tmp_path):
+    case_dir = tmp_path / "case"
+    case_dir.mkdir()
+    (case_dir / "fix.patch").write_text("--- a/f.txt\n+++ b/f.txt\n@@ -1 +1,2 @@\n one\n+two\n")
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "f.txt").write_text("one\n")
+    cases.apply_patches({"dir": case_dir}, tree, ["fix.patch"])
+    assert (tree / "f.txt").read_text() == "one\ntwo\n"
+
+
+def test_apply_patches_fails_loudly_when_a_patch_does_not_apply(tmp_path):
+    case_dir = tmp_path / "case"
+    case_dir.mkdir()
+    (case_dir / "bad.patch").write_text("--- a/f.txt\n+++ b/f.txt\n@@ -1 +1 @@\n-zzz\n+two\n")
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "f.txt").write_text("one\n")
+    with pytest.raises(cases.CaseError, match="patch bad.patch failed"):
+        cases.apply_patches({"dir": case_dir}, tree, ["bad.patch"])

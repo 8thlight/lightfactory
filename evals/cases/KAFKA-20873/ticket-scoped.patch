@@ -1,0 +1,92 @@
+--- a/streams/integration-tests/src/test/java/org/apache/kafka/streams/integration/AdjustStreamThreadCountTest.java
++++ b/streams/integration-tests/src/test/java/org/apache/kafka/streams/integration/AdjustStreamThreadCountTest.java
+@@ -623,4 +623,89 @@
+                 "A replacement thread was added even though the removal owned the shutdown");
+         }
+     }
++
++    @Test
++    public void shouldNotDeadlockWhenRemovalRacesReplaceThreadHandler() throws Exception {
++        // Same race as shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval, scoped to
++        // what KAFKA-20873 asks for: the removal returns, and the client can still add and remove
++        // threads afterwards. Whether the failed thread gets replaced is left open, because the
++        // ticket does not specify it. This method is not part of apache/kafka; the eval harness
++        // adds it.
++        //
++        // The client runs a single thread so that the removal deterministically picks the thread
++        // that is parked in the punctuator, independently of how tasks are assigned.
++        final AtomicBoolean injectError = new AtomicBoolean(false);
++        final AtomicReference<String> parkedThreadName = new AtomicReference<>();
++        final CountDownLatch punctuatorParked = new CountDownLatch(1);
++        final CountDownLatch releaseFailure = new CountDownLatch(1);
++
++        final StreamsBuilder builder = new StreamsBuilder();
++        final KStream<String, String> stream = builder.stream(inputTopic);
++        stream.process(() -> new Processor<String, String, String, String>() {
++            ProcessorContext<String, String> context;
++
++            @Override
++            public void init(final ProcessorContext<String, String> context) {
++                this.context = context;
++                context.schedule(Duration.ofSeconds(1), PunctuationType.WALL_CLOCK_TIME, timestamp -> {
++                    if (injectError.compareAndSet(true, false)) {
++                        // Park the thread here so the removal below deterministically wins the
++                        // shutdown before the thread fails.
++                        parkedThreadName.set(Thread.currentThread().getName());
++                        punctuatorParked.countDown();
++                        try {
++                            releaseFailure.await(60, TimeUnit.SECONDS);
++                        } catch (final InterruptedException e) {
++                            Thread.currentThread().interrupt();
++                        }
++                        throw new RuntimeException("BOOM");
++                    }
++                });
++            }
++
++            @Override
++            public void process(final Record<String, String> record) {
++                context.forward(record);
++            }
++        });
++
++        properties.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, 1);
++        try (final KafkaStreams kafkaStreams = new KafkaStreams(builder.build(), properties);
++             final LogCaptureAppender appender = LogCaptureAppender.createAndRegister()) {
++            addStreamStateChangeListener(kafkaStreams);
++            kafkaStreams.setUncaughtExceptionHandler(e -> StreamThreadExceptionResponse.REPLACE_THREAD);
++            startStreamsAndWaitForRunning(kafkaStreams);
++
++            injectError.set(true);
++            assertTrue(punctuatorParked.await(60, TimeUnit.SECONDS), "The stream thread never reached the parked punctuator");
++
++            final ExecutorService executor = Executors.newSingleThreadExecutor();
++            try {
++                // The removal picks the only thread (parked in the punctuator), wins its shutdown,
++                // and then waits for the thread to reach DEAD.
++                final Callable<Optional<String>> removeStreamThread = kafkaStreams::removeStreamThread;
++                final Future<Optional<String>> removed = executor.submit(removeStreamThread);
++                waitForCondition(
++                    () -> appender.getMessages().stream()
++                        .anyMatch(message -> message.contains("Removing StreamThread") && message.contains(parkedThreadName.get())),
++                    DEFAULT_DURATION.toMillis(),
++                    () -> "The removal did not initiate the shutdown of " + parkedThreadName.get());
++
++                // Fail the thread now, while the removal waits for it to reach DEAD.
++                releaseFailure.countDown();
++
++                assertEquals(Optional.of(parkedThreadName.get()), removed.get(DEFAULT_DURATION.toMillis(), TimeUnit.MILLISECONDS),
++                    "The removal did not report the failed thread as removed");
++
++                // The client must still accept thread changes after the race.
++                final Callable<Optional<String>> addStreamThread = kafkaStreams::addStreamThread;
++                assertTrue(executor.submit(addStreamThread).get(DEFAULT_DURATION.toMillis(), TimeUnit.MILLISECONDS).isPresent(),
++                    "No thread could be added after the race");
++                assertTrue(executor.submit(removeStreamThread).get(DEFAULT_DURATION.toMillis(), TimeUnit.MILLISECONDS).isPresent(),
++                    "No thread could be removed after the race");
++            } finally {
++                executor.shutdownNow();
++            }
++        }
++    }
+ }

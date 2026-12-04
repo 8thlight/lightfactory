@@ -18,9 +18,24 @@
     "files": [
       "streams/integration-tests/src/test/java/org/apache/kafka/streams/integration/AdjustStreamThreadCountTest.java"
     ],
-    "fail_to_pass": [
-      "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval"
+    "patches": [
+      "ticket-scoped.patch"
     ],
+    "primary": "ticket",
+    "suites": {
+      "ticket": {
+        "note": "Added by ticket-scoped.patch. Checks only what the ticket asks: the removal returns, and threads can still be added and removed. It does not check whether the failed thread is replaced.",
+        "fail_to_pass": [
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotDeadlockWhenRemovalRacesReplaceThreadHandler"
+        ]
+      },
+      "strict": {
+        "note": "The reference PR's test as merged. It also asserts that the failed thread is not replaced, a design choice the ticket does not state.",
+        "fail_to_pass": [
+          "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest.shouldNotReplaceFailedThreadWhoseShutdownWasInitiatedByRemoval"
+        ]
+      }
+    },
     "pass_to_pass": [
       "org.apache.kafka.streams.integration.AdjustStreamThreadCountTest"
     ]

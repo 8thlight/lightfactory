@@ -63,12 +63,20 @@ def run_dir(case_id, label):
 # Test targets and results
 
 
-def test_target(path):
-    """Map a test source path to (gradle project path, fully qualified class)."""
+def test_target(path, source=None):
+    """Map a test source path to (gradle project path, fully qualified class).
+
+    The class name comes from the file's package declaration when `source` is
+    given. Without it, the path stands in for the package, which is wrong for
+    trees such as Kafka's core/src/test/scala/integration/kafka/api/.
+    """
     match = TEST_SOURCE.match(path)
     if not match:
         return None
     project = ":" + match.group("project").replace("/", ":")
+    package = re.search(r"^\s*package\s+([\w.]+)", source or "", flags=re.MULTILINE)
+    if package:
+        return project, f"{package.group(1)}.{Path(path).stem}"
     return project, match.group("cls").replace("/", ".")
 
 
@@ -87,8 +95,11 @@ def gradle_task_args(targets):
 
 
 def normalize_test_name(name):
-    """Drop parameter and invocation suffixes: `m(State)[2]` becomes `m`."""
-    return re.split(r"[(\[]", name, maxsplit=1)[0].strip()
+    """Drop parameter and invocation suffixes.
+
+    `m(State)[2]` and `m [1] Type=Raft-Isolated` both become `m`.
+    """
+    return re.split(r"[(\[\s]", name.strip(), maxsplit=1)[0]
 
 
 def parse_junit_xml(text):
@@ -115,17 +126,18 @@ def matches(test_id, selector):
     return test_id == selector or test_id.startswith(selector + ".")
 
 
-def classify(results, fail_to_pass, pass_to_pass):
+def classify(results, fail_to_pass, pass_to_pass, exclude=()):
     """Split results into the fail-to-pass and pass-to-pass sets.
 
     A missing fail-to-pass test counts as failed: it did not compile or did not run.
-    Pass-to-pass selectors may name a whole class; fail-to-pass tests inside it
-    are excluded from the pass-to-pass set.
+    Pass-to-pass selectors may name a whole class; fail-to-pass tests inside it,
+    and any test in `exclude`, are left out of the pass-to-pass set.
     """
     f2p = {test_id: results.get(test_id, "missing") for test_id in fail_to_pass}
+    skip = set(f2p) | set(exclude)
     p2p = {}
     for selector in pass_to_pass:
-        selected = {t: s for t, s in results.items() if matches(t, selector) and t not in f2p}
+        selected = {t: s for t, s in results.items() if matches(t, selector) and t not in skip}
         if not selected:
             p2p[selector] = "missing"
         p2p.update(selected)
@@ -148,6 +160,35 @@ def summarize_repeats(repeats):
     )
     summary["regressions"] = sorted(t for t, c in summary["pass_to_pass"].items() if c["passed"] < n)
     return summary
+
+
+def all_fail_to_pass(hidden):
+    return [t for suite in hidden["suites"].values() for t in suite["fail_to_pass"]]
+
+
+def hidden_summary(hidden, run_results):
+    """Summarize repeated hidden-test runs per suite.
+
+    Each suite has its own fail-to-pass tests. The pass-to-pass set is shared
+    and leaves out every suite's fail-to-pass tests. The primary suite decides
+    whether the candidate resolved the case.
+    """
+    every_f2p = all_fail_to_pass(hidden)
+    suites = {}
+    for name, suite in hidden["suites"].items():
+        runs = [classify(r, suite["fail_to_pass"], [], exclude=every_f2p) for r in run_results]
+        summary = summarize_repeats(runs)
+        suites[name] = {"fail_to_pass": summary["fail_to_pass"], "resolved": summary["resolved"]}
+    shared = summarize_repeats(
+        [classify(r, [], hidden["pass_to_pass"], exclude=every_f2p) for r in run_results]
+    )
+    return {
+        "primary": hidden["primary"],
+        "resolved": suites[hidden["primary"]]["resolved"],
+        "suites": suites,
+        "pass_to_pass": shared["pass_to_pass"],
+        "regressions": shared["regressions"],
+    }
 
 
 # Git and filesystem
@@ -319,18 +360,35 @@ def run_gradle_tests(case, tree, targets, log_path):
 
 
 def selector_targets(case, selectors, files):
-    """Gradle targets for test selectors, using the test files to find each class's project."""
+    """Gradle targets for test selectors.
+
+    A selector names a class, or a class and method, by fully qualified name.
+    Its project comes from the listed test file whose file name matches the
+    class's simple name.
+    """
     projects = {}
     for path in files:
-        project, cls = test_target(path)
-        projects[cls] = project
+        target = test_target(path)
+        if target:
+            projects[Path(path).stem] = target[0]
     targets = []
     for selector in selectors:
-        cls = next((c for c in projects if matches(selector, c)), None)
-        if cls is None:
+        segments = selector.split(".")
+        stem = next((seg for seg in reversed(segments) if seg in projects), None)
+        if stem is None:
             raise CaseError(f"no test file listed for {selector}")
-        targets.append((projects[cls], selector))
+        targets.append((projects[stem], selector))
     return targets
+
+
+def apply_patches(case, tree, patches):
+    """Apply case-local patches to the overlaid test files."""
+    for name in patches:
+        patch = case["dir"] / name
+        proc = subprocess.run(["patch", "-p1", "--forward", "-d", str(tree), "-i", str(patch)],
+                              capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise CaseError(f"patch {name} failed: {proc.stdout.strip()[-300:]} {proc.stderr.strip()[-300:]}")
 
 
 def overlay(reference_dir, tree, files):
@@ -356,7 +414,10 @@ def grade(case, workdir, repeats=None):
     report = {"case": case["id"], "workdir": str(workdir)}
 
     # The candidate's own tests, as the candidate left them.
-    own = sorted({test_target(p) for p in changed_test_paths(diff) if test_target(p)})
+    own = sorted({
+        test_target(p, (tree / p).read_text()) for p in changed_test_paths(diff)
+        if test_target(p) and (tree / p).exists()
+    })
     if own:
         results, error = run_gradle_tests(case, tree, own, out / "own-tests.log")
         report["own_tests"] = {"targets": [cls for _, cls in own], "results": results, "error": error}
@@ -366,13 +427,14 @@ def grade(case, workdir, repeats=None):
     # Hidden reference tests, repeated because concurrency tests can be flaky.
     hidden = case["hidden_tests"]
     overlay(reference, tree, hidden["files"])
-    targets = selector_targets(case, hidden["fail_to_pass"] + hidden["pass_to_pass"], hidden["files"])
-    runs, errors = [], []
+    apply_patches(case, tree, hidden.get("patches", []))
+    targets = selector_targets(case, all_fail_to_pass(hidden) + hidden["pass_to_pass"], hidden["files"])
+    run_results, errors = [], []
     for i in range(repeats):
         results, error = run_gradle_tests(case, tree, targets, out / f"hidden-{i + 1}.log")
-        runs.append(classify(results, hidden["fail_to_pass"], hidden["pass_to_pass"]))
+        run_results.append(results)
         errors.append(error)
-    report["hidden_tests"] = {**summarize_repeats(runs), "errors": errors}
+    report["hidden_tests"] = {**hidden_summary(hidden, run_results), "errors": errors}
 
     # Reference tests coupled to the reference implementation: reported, not counted.
     coupled = case.get("coupled_tests")
@@ -407,14 +469,17 @@ def validate(case, repeats=None):
     ref = grade(case, ref_dir, repeats)
 
     problems = []
-    for test_id, counts in base["hidden_tests"]["fail_to_pass"].items():
-        if counts["passed"] > 0:
-            problems.append(f"{test_id} passed {counts['passed']}/{counts['runs']} on base; it should fail")
-    if not ref["hidden_tests"]["resolved"]:
-        problems.append("reference fix does not pass every fail-to-pass test in every run")
-    for name, result in (("base", base), ("reference", ref)):
-        for test_id in result["hidden_tests"]["regressions"]:
-            problems.append(f"pass-to-pass {test_id} did not pass every run on {name}")
+    for name, suite in base["hidden_tests"]["suites"].items():
+        for test_id, counts in suite["fail_to_pass"].items():
+            if counts["passed"] > 0:
+                problems.append(f"{name}: {test_id} passed {counts['passed']}/{counts['runs']} on base; it should fail")
+    for name, suite in ref["hidden_tests"]["suites"].items():
+        if not suite["resolved"]:
+            problems.append(f"{name}: reference fix does not pass every fail-to-pass test in every run")
+    # On the base, hidden test files can fail to compile against the old API,
+    # so pass-to-pass tests are required to pass on the reference only.
+    for test_id in ref["hidden_tests"]["regressions"]:
+        problems.append(f"pass-to-pass {test_id} did not pass every run on reference")
     return {"base": base["hidden_tests"], "reference": ref["hidden_tests"],
             "reference_coupled": ref.get("coupled_tests"), "problems": problems}
 
