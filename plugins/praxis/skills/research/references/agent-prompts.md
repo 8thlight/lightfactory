@@ -58,6 +58,7 @@ Instructions:
 - Use WebFetch to read the most relevant pages
 - Focus on patterns and approaches applicable to the codebase context above
 - Do NOT recommend tools or libraries without checking if they fit the tech stack
+- If WebSearch or WebFetch is denied or unavailable, report only `Web research unavailable: {tool} {denied | unavailable}`. Do NOT answer from memory.
 
 Report format:
 

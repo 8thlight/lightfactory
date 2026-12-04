@@ -30,7 +30,7 @@ allowed-tools: Read Glob Write
 - `name` — Kebab-case identifier matching the skill directory name.
 - `description` — Concise summary shown in plugin listings.
 - `triggers` — List of phrases that activate the skill. Use specific multi-word phrases; avoid bare single-word triggers that risk false activation.
-- `allowed-tools` — Space-separated list of Claude Code tools the skill may use.
+- `allowed-tools` — Space-separated list of tools the skill pre-approves: they run without a permission prompt during the turn that invokes the skill. It does not restrict which tools the skill can call. Never list `WebSearch` or `WebFetch`; the host's permission settings decide web access (Check 9 in `validate-skills.sh`). Check 9 covers only those two tools: unscoped `Bash` still pre-approves `curl` and other network commands.
 
 ## Core Workflow (RPI)
 
@@ -212,7 +212,7 @@ Watch for these during testing:
 - [ ] `name`: kebab-case, max 64 chars, no spaces/capitals
 - [ ] `description`: includes WHAT and WHEN, max 1024 chars, no XML tags
 - [ ] `triggers`: top-level key with specific multi-word phrases (not bare single words)
-- [ ] `allowed-tools` lists only the tools the skill actually needs
+- [ ] `allowed-tools` pre-approves only tools the skill needs without a prompt, and neither `WebSearch` nor `WebFetch`
 - [ ] Main file stays under 300 lines; extras go in `references/`
 
 ### Content

@@ -2,7 +2,7 @@
 #
 # validate-skills.sh — Deterministic structural and trigger validation for skill definitions.
 #
-# Checks 8 categories of rules against skills under plugins/*/skills/ and scenario
+# Checks 9 categories of rules against skills under plugins/*/skills/ and scenario
 # files under tests/scenarios/. Produces TAP-like output (ok/not ok with test numbers).
 #
 # Dependencies: yq (mikefarah/yq v4+), grep, wc
@@ -24,6 +24,14 @@ readonly RUBRICS_DIR="${PROJECT_ROOT}/tests/rubrics"
 
 readonly MAX_DESCRIPTION_LENGTH=1024
 readonly MAX_SKILL_LINES=300
+
+# Tools a skill must not pre-approve. `allowed-tools` grants permission without a
+# prompt; it does not restrict. Explicit deny rules still win, but a session that
+# never approved web access would get it from the skill's grant. Leave that
+# decision to the host's permission settings.
+readonly HOST_GOVERNED_TOOLS=("WebSearch" "WebFetch")
+readonly ALLOWED_TOOLS_FIXTURES_DIR="${SCRIPT_DIR}/fixtures/allowed-tools"
+readonly UNREADABLE_ALLOWED_TOOLS="UNREADABLE_ALLOWED_TOOLS"
 
 # ---------------------------------------------------------------------------
 # TAP output helpers
@@ -422,6 +430,183 @@ check_rubric_completeness() {
     done
 }
 
+# list_allowed_tools — print each `allowed-tools` entry on its own line.
+# Claude Code accepts a space- or comma-separated string, or a YAML list. Lists are
+# read as lists; strings split at spaces and commas outside parentheses, so
+# `Bash(grep WebSearch README.md)` stays one entry.
+# Args: $1 path to a markdown file with front-matter
+list_allowed_tools() {
+    local skill_file="$1" kind item_kinds value
+    # Fail closed: every yq call is checked, and a value this check cannot read
+    # is reported as an UNREADABLE_ALLOWED_TOOLS entry, never skipped. A yq
+    # failure inside a pipeline or process substitution would otherwise be lost.
+    kind=$(yq --front-matter=extract '.["allowed-tools"] | type' "${skill_file}" 2>/dev/null) \
+        || { report_unreadable 'yq error'; return 0; }
+    case "${kind}" in
+        '!!null') ;;
+        '!!seq')
+            # A nested list or map item prints as YAML the splitter would misread.
+            item_kinds=$(yq --front-matter=extract '.["allowed-tools"][] | type' "${skill_file}" 2>/dev/null) \
+                || { report_unreadable 'yq error'; return 0; }
+            if [[ -n "${item_kinds}" ]] && grep -qv '^!!str$' <<<"${item_kinds}"; then
+                report_unreadable 'non-string-list-item'
+                return 0
+            fi
+            value=$(yq --front-matter=extract '.["allowed-tools"][]' "${skill_file}" 2>/dev/null) \
+                || { report_unreadable 'yq error'; return 0; }
+            printf '%s\n' "${value}" | split_tool_entries ;;
+        '!!str')
+            value=$(yq --front-matter=extract '.["allowed-tools"]' "${skill_file}" 2>/dev/null) \
+                || { report_unreadable 'yq error'; return 0; }
+            printf '%s\n' "${value}" | split_tool_entries ;;
+        *) report_unreadable "${kind:-empty type}" ;;
+    esac
+}
+
+# report_unreadable — emit the entry that makes Check 9 fail for a value it cannot read.
+# Args: $1 reason
+report_unreadable() {
+    printf '%s(%s)\n' "${UNREADABLE_ALLOWED_TOOLS}" "$1"
+}
+
+# split_tool_entries — split stdin at spaces, tabs and commas outside parentheses,
+# one entry per output line. Applied to list items too, so `- Read, WebFetch` yields two.
+# An unclosed parenthesis would swallow every later entry on the line, so the
+# swallowed text is reported as unreadable instead of as one entry.
+split_tool_entries() {
+    awk -v unreadable="${UNREADABLE_ALLOWED_TOOLS}(unbalanced-parentheses)" '
+        {
+            depth = 0; entry = ""
+            for (i = 1; i <= length($0); i++) {
+                c = substr($0, i, 1)
+                if (c == "(") depth++
+                else if (c == ")" && depth > 0) depth--
+                if (depth == 0 && (c == " " || c == "," || c == "\t")) {
+                    if (entry != "") print entry
+                    entry = ""
+                } else {
+                    entry = entry c
+                }
+            }
+            if (depth > 0) print unreadable
+            else if (entry != "") print entry
+        }'
+}
+
+# governed_tools_in — print each `allowed-tools` entry whose tool is in
+# HOST_GOVERNED_TOOLS, bare (WebFetch) or scoped (WebFetch(domain:example.com)).
+# Args: $1 path to a markdown file with front-matter
+governed_tools_in() {
+    local entries entry tool_name governed
+    # Captured, not read through a process substitution, so a failure is seen.
+    entries=$(list_allowed_tools "$1") || entries=$(report_unreadable 'parser error')
+    while IFS= read -r entry; do
+        [[ -n "${entry}" ]] || continue
+        tool_name="${entry%%(*}"
+        [[ "${tool_name}" == "${UNREADABLE_ALLOWED_TOOLS}" ]] && printf '%s\n' "${entry}"
+        for governed in "${HOST_GOVERNED_TOOLS[@]}"; do
+            [[ "${tool_name}" == "${governed}" ]] && printf '%s\n' "${entry}"
+        done
+    done <<<"${entries}"
+    return 0
+}
+
+# check_host_governed_tools — Check 9.
+# `allowed-tools` must not pre-approve any tool in HOST_GOVERNED_TOOLS.
+check_host_governed_tools() {
+    local skills_dir skill_dir skill_name skill_file found
+
+    for skills_dir in "${PLUGIN_SKILLS_DIRS[@]}"; do
+    for skill_dir in "${skills_dir}"/*/; do
+        [[ -d "${skill_dir}" ]] || continue
+        skill_name=$(basename "${skill_dir}")
+        skill_file="${skill_dir}SKILL.md"
+        [[ -f "${skill_file}" ]] || continue
+
+        found=$(governed_tools_in "${skill_file}" | tr '\n' ' ')
+        if [[ -n "${found}" ]]; then
+            fail "skill/${skill_name}: allowed-tools leaves WebSearch and WebFetch to the host"
+            diag "${skill_file} pre-approves: ${found% }. Remove them; the host's permission settings decide."
+        else
+            pass "skill/${skill_name}: allowed-tools leaves WebSearch and WebFetch to the host"
+        fi
+    done
+    done
+
+    # Self-test the parser against fixtures covering every allowed-tools syntax.
+    # Each fixture declares the entries it expects flagged in `x-expect-governed`.
+    local fixture fixture_name expected actual fixture_count=0
+    for fixture in "${ALLOWED_TOOLS_FIXTURES_DIR}"/*.md; do
+        [[ -f "${fixture}" ]] || continue
+        fixture_count=$((fixture_count + 1))
+        fixture_name=$(basename "${fixture}" .md)
+        # A missing expectation would read as "expect nothing" and pass unexamined.
+        if [[ "$(yq --front-matter=extract '.["x-expect-governed"] | type' "${fixture}" 2>/dev/null)" != '!!seq' ]]; then
+            fail "fixture/${fixture_name}: Check 9 flags exactly the expected entries"
+            diag "${fixture} must declare x-expect-governed as a list"
+            continue
+        fi
+        expected=$(yq --front-matter=extract '.["x-expect-governed"][]' "${fixture}" 2>/dev/null | tr '\n' ' ')
+        actual=$(governed_tools_in "${fixture}" | tr '\n' ' ')
+        if [[ "${actual}" == "${expected}" ]]; then
+            pass "fixture/${fixture_name}: Check 9 flags exactly the expected entries"
+        else
+            fail "fixture/${fixture_name}: Check 9 flags exactly the expected entries"
+            diag "expected [${expected% }] but got [${actual% }] in ${fixture}"
+        fi
+    done
+
+    if [[ "${fixture_count}" -gt 0 ]]; then
+        pass "fixtures: Check 9 parser fixtures are present"
+    else
+        fail "fixtures: Check 9 parser fixtures are present"
+        diag "no fixtures found in ${ALLOWED_TOOLS_FIXTURES_DIR}; the parser self-test did not run"
+    fi
+
+    check_host_governed_tools_yq_faults
+}
+
+# check_host_governed_tools_yq_faults — Check 9 fault injection.
+# Runs the parser with a yq that fails on one expression at a time, against fixtures
+# that grant a web tool, and requires the failure to surface as unreadable.
+check_host_governed_tools_yq_faults() {
+    local shim_dir real_yq fault fixture expression actual
+    local -r expected="${UNREADABLE_ALLOWED_TOOLS}(yq error)"
+    local -r faults=(
+        'space-string|.["allowed-tools"] | type'
+        'space-string|.["allowed-tools"]'
+        'block-list|.["allowed-tools"][] | type'
+        'block-list|.["allowed-tools"][]'
+    )
+
+    real_yq=$(command -v yq)
+    shim_dir=$(mktemp -d)
+    cat > "${shim_dir}/yq" <<'SHIM'
+#!/usr/bin/env bash
+for arg in "$@"; do [[ "${arg}" == "${FAIL_YQ_EXPRESSION}" ]] && exit 1; done
+exec "${REAL_YQ}" "$@"
+SHIM
+    chmod +x "${shim_dir}/yq"
+
+    for fault in "${faults[@]}"; do
+        fixture="${fault%%|*}"
+        expression="${fault#*|}"
+        actual=$(
+            export REAL_YQ="${real_yq}" FAIL_YQ_EXPRESSION="${expression}"
+            PATH="${shim_dir}:${PATH}"
+            governed_tools_in "${ALLOWED_TOOLS_FIXTURES_DIR}/${fixture}.md"
+        )
+        if [[ "${actual}" == "${expected}" ]]; then
+            pass "fault/${fixture}: Check 9 fails closed when yq fails on ${expression}"
+        else
+            fail "fault/${fixture}: Check 9 fails closed when yq fails on ${expression}"
+            diag "expected [${expected}] but got [${actual}]"
+        fi
+    done
+
+    rm -rf "${shim_dir}"
+}
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -459,6 +644,9 @@ main() {
 
     printf '# --- Check 8: Rubric completeness ---\n'
     check_rubric_completeness
+
+    printf '# --- Check 9: WebSearch and WebFetch left to the host ---\n'
+    check_host_governed_tools
 
     # TAP plan line (emitted at end once we know total)
     printf '1..%d\n' "${TEST_NUMBER}"
