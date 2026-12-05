@@ -1,11 +1,11 @@
 """Filesystem locks that hide everything under EVAL_HOME except one workspace.
 
-During an arm run the runner sets mode 000 on the repo mirrors, on every
+During a variant run the runner sets mode 000 on the repo mirrors, on every
 other run directory, and on the run's own reference directory. The OS then
-refuses reads from any process the arm starts, Gradle included. The original
+refuses reads from any process the variant starts, Gradle included. The original
 modes go to a JSON file first, so `unlock` can restore them after a crash.
 
-Only one arm may run at a time: grading or validating another run needs the
+Only one variant may run at a time: grading or validating another run needs the
 mirror and its own reference, which a lock hides.
 """
 

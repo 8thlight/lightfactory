@@ -7,7 +7,7 @@ Assertion config: `rubric` (id or path), optional `threshold` on the 1-5 mean
 (default 3), `runs`, `model`, `effort`.
 
 The returned score is the rubric mean scaled to 0-1. namedScores carries the
-unscaled 1-5 mean under the rubric id, for per-arm comparison in reports.
+unscaled 1-5 mean under the rubric id, for per-variant comparison in reports.
 """
 
 import json

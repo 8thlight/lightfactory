@@ -1,12 +1,12 @@
-"""Isolation and prompts for headless arm runs.
+"""Isolation and prompts for headless variant runs.
 
-An arm may read and write its own workspace. It may not read anything that
+A variant may read and write its own workspace. It may not read anything that
 could hold the fix or a hint of it:
 
   - EVAL_HOME outside the workspace: the reference diff and tests, the repo
     mirror (which holds the fix) and other runs' workspaces;
   - this repo, which holds the case definitions, hidden-test patches and
-    results write-ups (the RPI arm may read its plugin directory);
+    results write-ups (the RPI variant may read its plugin directory);
   - ~/.claude and Claude Code's temp root, which hold the transcripts of
     every earlier session, eval runs and the sessions that built the cases.
 
@@ -42,14 +42,14 @@ import re
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
-ARMS = ("rpi", "oneshot", "oneshot-review")
+VARIANTS = ("rpi", "oneshot", "oneshot-review")
 
-# Tools an arm never gets. Web access could reach the merged fix.
+# Tools a variant never gets. Web access could reach the merged fix.
 DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
 
 # Keeps the user's own Claude configuration out of the run. setting_sources
 # alone does not stop ~/.claude/CLAUDE.md from loading; the env var does.
-# It also skips the repo's CLAUDE.md files, equally for every arm.
+# It also skips the repo's CLAUDE.md files, equally for every variant.
 CLEAN_ENV = {
     "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
@@ -82,7 +82,7 @@ def claude_tmp_root():
 
 @dataclasses.dataclass(frozen=True)
 class Fence:
-    """Paths an arm may not touch, and the exceptions inside them."""
+    """Paths a variant may not touch, and the exceptions inside them."""
 
     workspace: Path
     denied: tuple
@@ -193,27 +193,27 @@ PLAN_ARTIFACT = re.compile(r"-plan\.md$")
 SESSION_ARTIFACT = re.compile(r"^\d{4}-\d{2}-\d{2}-.+(?<!-research)(?<!-plan)\.md$")
 
 
-# The oneshot-review arm sends the one-shot prompt, then up to this many
+# The oneshot-review variant sends the one-shot prompt, then up to this many
 # review turns. A review turn that ends with REVIEW_DONE ends the loop.
 REVIEW_ROUNDS = 3
 REVIEW_DONE = "NO FURTHER CHANGES"
 
 
-def build_phases(arm, ticket):
+def build_phases(variant, ticket):
     """Return [(name, prompt, done_pattern)].
 
     A phase whose pattern matches a file in .light/sessions is skipped. The
     oneshot phases have no pattern. The runner skips the remaining review
     phases once one ends with REVIEW_DONE.
     """
-    if arm not in ARMS:
-        raise ValueError(f"unknown arm {arm!r}; expected one of {', '.join(ARMS)}")
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r}; expected one of {', '.join(VARIANTS)}")
     environment = (PROMPTS_DIR / "environment.md").read_text()
     values = {"environment": environment, "ticket": ticket, "done": REVIEW_DONE}
     oneshot = ("oneshot", render((PROMPTS_DIR / "oneshot.md").read_text(), values), None)
-    if arm == "oneshot":
+    if variant == "oneshot":
         return [oneshot]
-    if arm == "oneshot-review":
+    if variant == "oneshot-review":
         review = render((PROMPTS_DIR / "self-review.md").read_text(), values)
         return [oneshot] + [(f"review-{n}", review, None) for n in range(1, REVIEW_ROUNDS + 1)]
     return [

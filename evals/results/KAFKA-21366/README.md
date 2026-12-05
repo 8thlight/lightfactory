@@ -1,8 +1,8 @@
 # KAFKA-21366 results
 
-Both arms implement KIP-1388 and pass all 9 hidden fail-to-pass tests, with no regressions. The judge scores the one-shot fix 0.6 higher on test quality and gives both fixes 4.0 on change quality. The RPI run spent 3 times the one-shot run's list-price-equivalent cost and took 3.4 times as long.
+Both variants implement KIP-1388 and pass all 9 hidden fail-to-pass tests, with no regressions. The judge scores the one-shot fix 0.6 higher on test quality and gives both fixes 4.0 on change quality. The RPI run spent 3 times the one-shot run's list-price-equivalent cost and took 3.4 times as long.
 
-Both runs took place on 2026-12-04. Both main sessions ran on Opus 5.5. In the RPI run, praxis subagents wrote each task's tests and implementation on the models praxis pins: Sonnet for `agent-test`, `agent-impl` and `agent-no-test`, Haiku for `agent-validate`, and Opus for the project manager and reviewers. Each arm ran once, so these numbers support no claim that one arm is better than the other.
+Both runs took place on 2026-12-04. Both main sessions ran on Opus 5.5. In the RPI run, praxis subagents wrote each task's tests and implementation on the models praxis pins: Sonnet for `agent-test`, `agent-impl` and `agent-no-test`, Haiku for `agent-validate`, and Opus for the project manager and reviewers. Each variant ran once, so these numbers support no claim that one variant is better than the other.
 
 ## Case validation
 
@@ -15,13 +15,13 @@ The ticket suite separates the base commit from the reference fix. Each cell giv
 
 On the base commit, the hidden test files do not compile, because `ListGroupsOptions.requireCommittedOffsets` does not exist there. Validation therefore counts pass-to-pass tests on the reference only. The ticket suite covers the admin client, the request builder, the broker (`ListGroupsRequestTest`) and two integration tests. It uses only interfaces the KIP names.
 
-## Arm runs
+## Variant runs
 
 The labels name the main session's model.
 
 | | opus-rpi-1 | opus-oneshot-1 |
 |---|---|---|
-| Arm | rpi, phased | oneshot |
+| Variant | rpi, phased | oneshot |
 | Workflow followed | yes | n/a |
 | Ticket suite | 3/3 for each test, resolved | 3/3 for each test, resolved |
 | Pass-to-pass regressions | none | none |
@@ -73,14 +73,14 @@ The judge's merge-readiness evidence (C5) names different problems in each fix. 
 
 Test quality runs the other way from KAFKA-20873. The one-shot tests build the shard from real managers, and they cover pending and aborted transactional offsets and markers replayed but not yet committed. They score 5 on behavior focus (T3) and edge cases (T2). The RPI shard tests stub the managers' `listGroups` call, so a refactor that moves the predicate breaks them, and they score 3 on behavior focus.
 
-On KAFKA-20873, the full workflow's clearest gain was edge-case tests. Here the one-shot run wrote the stronger tests at a third of the cost. Two cases with one run per arm cannot tell whether either difference comes from the workflow or from variation between runs.
+On KAFKA-20873, the full workflow's clearest gain was edge-case tests. Here the one-shot run wrote the stronger tests at a third of the cost. Two cases with one run per variant cannot tell whether either difference comes from the workflow or from variation between runs.
 
 ## Data
 
 `data/` holds the outputs these tables come from:
 
 - `validate.json`: the case validation;
-- `<run>.run.json`: the runner's full record of each arm run, including list-price-equivalent cost, tokens and cost per model under `results`, time, turns, approvals, denials and the workflow trace;
+- `<run>.run.json`: the runner's full record of each variant run, including list-price-equivalent cost, tokens and cost per model under `results`, time, turns, approvals, denials and the workflow trace. Its `arm` field names the variant;
 - `<run>.grade.json`: hidden-test results, regressions, the candidate's own tests and coupled tests;
 - `<run>.diff`: the candidate's source diff, without `.light` workflow state;
 - `<run>.change-quality.json` and `<run>.test-quality.json`: judge scores, per-run scores, evidence and token totals;

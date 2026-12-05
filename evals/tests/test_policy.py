@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "arms"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "variants"))
 
 import policy  # noqa: E402
 
@@ -64,7 +64,7 @@ def test_the_repo_outside_the_plugin_is_denied(env, tool):
     assert denied(tool, {key: str(env["repo"] / "evals" / "cases" / "CASE" / "case.json")}, env["fence"])
 
 
-def test_the_plugin_directory_is_allowed_for_the_rpi_arm(env):
+def test_the_plugin_directory_is_allowed_for_the_rpi_variant(env):
     assert not denied("Read", {"file_path": str(env["plugin"] / "skills" / "implement" / "SKILL.md")}, env["fence"])
 
 
@@ -223,8 +223,8 @@ def test_review_done_when_the_reply_ends_with_the_marker(text, expected):
     assert policy.review_done(text) is expected
 
 
-def test_unknown_arm_is_rejected():
-    with pytest.raises(ValueError, match="unknown arm"):
+def test_unknown_variant_is_rejected():
+    with pytest.raises(ValueError, match="unknown variant"):
         policy.build_phases("planmode", "t")
 
 

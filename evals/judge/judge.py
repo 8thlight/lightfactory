@@ -32,7 +32,7 @@ CALL_TIMEOUT_SECONDS = 900
 # for the judge to apply consistently.
 MAX_STABLE_SPREAD = 1
 
-# Workflow state that identifies the RPI arm. The judge must not see it.
+# Workflow state that identifies the RPI variant. The judge must not see it.
 BLINDED_PATH = re.compile(r"(^|/)\.(light|yaks|beads|claude)(/|$)")
 
 TEST_PATH = re.compile(
@@ -257,8 +257,8 @@ def run_judge(rubric, ticket, candidate_diff, reference_diff, context, call, run
 
 # Claude CLI
 
-# Keeps the user's Claude configuration out of the judge, as the arm runner
-# does for arms. Without the first variable, ~/.claude/CLAUDE.md loads.
+# Keeps the user's Claude configuration out of the judge, as the variant runner
+# does for variants. Without the first variable, ~/.claude/CLAUDE.md loads.
 CLEAN_ENV = {
     "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "arms"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "variants"))
 
 import locks  # noqa: E402
 
@@ -18,7 +18,7 @@ def home(tmp_path):
         "mirrors/kafka.git",
         "runs/CASE/rpi-1/workspace/src",
         "runs/CASE/rpi-1/reference",
-        "runs/CASE/rpi-1/arm",
+        "runs/CASE/rpi-1/variant",
         "runs/CASE/validate-reference/workspace",
         "runs/OTHER/oneshot-1/workspace",
     ]:
@@ -40,7 +40,7 @@ def test_lock_targets_cover_everything_but_the_workspace(home):
 
 def test_lock_blocks_reads_and_unlock_restores_modes(home):
     eval_home, workspace = home
-    record = workspace.parent / "arm" / "locks.json"
+    record = workspace.parent / "variant" / "locks.json"
     reference = workspace.parent / "reference"
     before = stat.S_IMODE(reference.stat().st_mode)
     try:

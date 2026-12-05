@@ -1,4 +1,4 @@
-"""Scripted answers for AskUserQuestion in headless arm runs.
+"""Scripted answers for AskUserQuestion in headless variant runs.
 
 The approver stands in for a user who approves whatever the workflow
 recommends. Rules in approver.json override that for specific questions,

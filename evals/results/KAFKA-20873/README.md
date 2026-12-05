@@ -2,7 +2,7 @@
 
 Three fixes for the Kafka Streams `removeStreamThread` deadlock all resolve the ticket suite and all fail the strict suite. The judge scores them within 0.4 of each other on both rubrics. The phased RPI run spent 11 times the one-shot run's list-price-equivalent cost.
 
-All runs took place on 2026-12-04. Every main session ran on Opus 5.5. In the phased RPI run, praxis subagents wrote each task's tests and implementation on the models praxis pins: Sonnet for `agent-test` and `agent-impl`, Haiku for `agent-validate`, and Opus for the project manager and reviewers. Each arm ran once, so these numbers support no claim that one arm is better than another.
+All runs took place on 2026-12-04. Every main session ran on Opus 5.5. In the phased RPI run, praxis subagents wrote each task's tests and implementation on the models praxis pins: Sonnet for `agent-test` and `agent-impl`, Haiku for `agent-validate`, and Opus for the project manager and reviewers. Each variant ran once, so these numbers support no claim that one variant is better than another.
 
 ## Case validation
 
@@ -15,13 +15,13 @@ The hidden tests separate the base commit from the reference fix in both suites.
 
 The ticket suite asserts only what the ticket asks: the removal returns, and threads can still be added and removed. The strict suite runs the reference PR's test, which also asserts that the failed thread is not replaced. The ticket does not state that requirement.
 
-## Arm runs
+## Variant runs
 
 The labels name the main session's model.
 
 | | opus-rpi-1 | opus-oneshot-1 | opus-rpi-2 |
 |---|---|---|---|
-| Arm | rpi, single prompt | oneshot | rpi, phased |
+| Variant | rpi, single prompt | oneshot | rpi, phased |
 | Workflow followed | no | n/a | yes |
 | Ticket suite | 3/3, resolved | 3/3, resolved | 3/3, resolved |
 | Strict suite | 0/3 | 0/3 | 0/3 |
@@ -76,14 +76,14 @@ All three fixes move the wait for the removed thread outside the `changeThreadCo
 
 opus-rpi-2's final plan check found a second race. After the lock is released, the removal deletes the thread's store provider by name. A concurrent `addStreamThread()` can reuse that name in the meantime, and the removal then deletes the new thread's provider. opus-rpi-2 moved the deletion back under the lock and added a test for it. The first judge scoring flagged the same race in opus-rpi-1's merge-readiness evidence. Both scorings gave opus-rpi-1 and opus-rpi-2 the same design score (C4).
 
-Edge-case coverage (T2) is the widest spread in the table: 4 for opus-rpi-2, 3 for opus-rpi-1 and 2 for the one-shot fix. The one-shot fix adds one test. opus-rpi-1 adds a test for a thread that is already shutting down. opus-rpi-2 adds five tests, including concurrent removals, a thread that removes itself, and name reuse with the store provider. None of the three tests the timeout path after the lock is released. opus-rpi-1 also ran with the praxis plugin loaded, so one run per arm cannot separate the workflow's effect from run-to-run variation.
+Edge-case coverage (T2) is the widest spread in the table: 4 for opus-rpi-2, 3 for opus-rpi-1 and 2 for the one-shot fix. The one-shot fix adds one test. opus-rpi-1 adds a test for a thread that is already shutting down. opus-rpi-2 adds five tests, including concurrent removals, a thread that removes itself, and name reuse with the store provider. None of the three tests the timeout path after the lock is released. opus-rpi-1 also ran with the praxis plugin loaded, so one run per variant cannot separate the workflow's effect from run-to-run variation.
 
 ## Data
 
 `data/` holds the outputs these tables come from:
 
 - `validate.json`: the case validation;
-- `<run>.run.json`: the runner's full record of each arm run, including list-price-equivalent cost, tokens and cost per model under `results`, time, turns, approvals, denials and the workflow trace;
+- `<run>.run.json`: the runner's full record of each variant run, including list-price-equivalent cost, tokens and cost per model under `results`, time, turns, approvals, denials and the workflow trace. Its `arm` field names the variant;
 - `<run>.grade.json`: hidden-test results per suite, regressions, the candidate's own tests and coupled tests;
 - `<run>.diff`: the candidate's source diff, without `.light` workflow state;
 - `<run>.change-quality.json` and `<run>.test-quality.json`: judge scores, per-run scores, evidence and token totals;

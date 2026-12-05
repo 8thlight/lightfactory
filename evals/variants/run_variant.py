@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run one arm on one case: headless, isolated, with scripted approvals.
+"""Run one variant on one case: headless, isolated, with scripted approvals.
 
-Arms:
+Variants:
   rpi      loads the praxis plugin and sends /praxis:research with the
            ticket, then /praxis:plan-tasks, then /praxis:implement, in one
            session. A phase whose .light/sessions artifact already exists is
@@ -14,22 +14,22 @@ Arms:
            what it finds. A review turn ending with policy.REVIEW_DONE ends
            the loop. It spends extra compute without the praxis workflow.
 
-The rpi arm runs the praxis model mix: the main session uses --model, and
+The rpi variant runs the praxis model mix: the main session uses --model, and
 each praxis subagent uses the model its definition pins.
 
-Writes to runs/<case>/<label>/arm/:
+Writes to runs/<case>/<label>/variant/:
   transcript.jsonl   every SDK message
   approvals.jsonl    each AskUserQuestion and the scripted answer
   denials.jsonl      each tool call the isolation policy refused
-  run.json           arm, model, timing, cost, tokens per model, turns,
+  run.json           variant, model, timing, cost, tokens per model, turns,
                      counts, and which workflow steps actually ran. Costs
                      are Claude Code's list-price estimates, not billed
                      amounts.
 
-Run arms one at a time. During a run, the runner locks every path under
+Run variants one at a time. During a run, the runner locks every path under
 EVAL_HOME except the workspace (see locks.py), which also blocks grading or
 validating other runs. If a run is killed before it restores the locks, run
-`run_arm.py unlock <case> <label>`.
+`run_variant.py unlock <case> <label>`.
 
 Needs the claude-agent-sdk package: uv run --with claude-agent-sdk python ...
 """
@@ -177,7 +177,7 @@ def build_options(args, case, workspace, can_use_tool, fence_hook):
         model=args.model,
         setting_sources=["project"],
         strict_mcp_config=True,
-        plugins=[{"type": "local", "path": str(PLUGIN_DIR)}] if args.arm == "rpi" else [],
+        plugins=[{"type": "local", "path": str(PLUGIN_DIR)}] if args.variant == "rpi" else [],
         disallowed_tools=policy.DISALLOWED_TOOLS,
         can_use_tool=can_use_tool,
         hooks={"PreToolUse": [HookMatcher(matcher=None, hooks=[fence_hook])]},
@@ -322,25 +322,25 @@ def stop_gradle_daemons(case, workspace):
 def run(args):
     case = cases.load_case(args.case)
     workdir = cases.run_dir(case["id"], args.label)
-    arm_dir = workdir / "arm"
-    if arm_dir.exists() and not args.force:
-        raise cases.CaseError(f"{arm_dir} exists; pass --force to prepare a fresh workspace and rerun")
+    variant_dir = workdir / "variant"
+    if variant_dir.exists() and not args.force:
+        raise cases.CaseError(f"{variant_dir} exists; pass --force to prepare a fresh workspace and rerun")
     workdir = cases.prepare(case, args.label, force=True)
     workspace = workdir / "workspace"
     clear_previous_sessions(workspace)
 
-    phases = policy.build_phases(args.arm, case["ticket_path"].read_text())
-    arm_dir.mkdir(parents=True)
-    (arm_dir / "prompt.md").write_text("\n\n---\n\n".join(f"# {name}\n\n{prompt}" for name, prompt, _ in phases))
-    recorder = Recorder(arm_dir)
+    phases = policy.build_phases(args.variant, case["ticket_path"].read_text())
+    variant_dir.mkdir(parents=True)
+    (variant_dir / "prompt.md").write_text("\n\n---\n\n".join(f"# {name}\n\n{prompt}" for name, prompt, _ in phases))
+    recorder = Recorder(variant_dir)
     fence = policy.make_fence(
-        cases.EVAL_HOME, workspace, REPO_DIR, plugin_dir=PLUGIN_DIR if args.arm == "rpi" else None
+        cases.EVAL_HOME, workspace, REPO_DIR, plugin_dir=PLUGIN_DIR if args.variant == "rpi" else None
     )
     can_use_tool = make_can_use_tool(approver.load_rules(), fence, recorder)
     options = build_options(args, case, workspace, can_use_tool, make_fence_hook(fence, recorder))
-    # Every arm starts with no Gradle daemon, so no arm inherits a warm one.
+    # Every variant starts with no Gradle daemon, so no variant inherits a warm one.
     stop_gradle_daemons(case, workspace)
-    lock_record = arm_dir / "locks.json"
+    lock_record = variant_dir / "locks.json"
     locked = locks.lock(cases.EVAL_HOME, workspace, lock_record)
 
     state = {"results": [], "continuations": 0, "phases": []}
@@ -362,7 +362,7 @@ def run(args):
     summary = {
         "case": case["id"],
         "label": args.label,
-        "arm": args.arm,
+        "variant": args.variant,
         "model": args.model,
         "effort": args.effort,
         "started_at": started_at,
@@ -382,9 +382,9 @@ def run(args):
         "callback_calls": recorder.callback_calls,
         "hook_calls": recorder.hook_calls,
         "locked_paths": len(locked),
-        "workflow": workflow_trace(arm_dir / "transcript.jsonl", workspace),
+        "workflow": workflow_trace(variant_dir / "transcript.jsonl", workspace),
     }
-    (arm_dir / "run.json").write_text(json.dumps(summary, indent=2))
+    (variant_dir / "run.json").write_text(json.dumps(summary, indent=2))
     return summary
 
 
@@ -393,17 +393,17 @@ def main(argv=None):
         argv = sys.argv[1:]
     if argv[:1] == ["unlock"]:
         if len(argv) != 3:
-            print("usage: run_arm.py unlock <case> <label>", file=sys.stderr)
+            print("usage: run_variant.py unlock <case> <label>", file=sys.stderr)
             return 2
-        restored = locks.unlock(cases.run_dir(argv[1], argv[2]) / "arm" / "locks.json")
+        restored = locks.unlock(cases.run_dir(argv[1], argv[2]) / "variant" / "locks.json")
         print(f"restored {len(restored)} paths")
         return 0
-    parser = argparse.ArgumentParser(description="Run one arm on one case.")
+    parser = argparse.ArgumentParser(description="Run one variant on one case.")
     parser.add_argument("case")
-    parser.add_argument("arm", choices=policy.ARMS)
+    parser.add_argument("variant", choices=policy.VARIANTS)
     parser.add_argument("label", help="run name, such as rpi-1 or oneshot-1")
     parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--effort", help="effort level for both arms; omit for the CLI default")
+    parser.add_argument("--effort", help="effort level for every variant; omit for the CLI default")
     parser.add_argument("--max-budget-usd", type=float, default=DEFAULT_BUDGET_USD)
     parser.add_argument("--wall-hours", type=float, default=DEFAULT_WALL_HOURS)
     parser.add_argument("--grade", action="store_true", help="grade the workspace after the run")
