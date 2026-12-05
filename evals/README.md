@@ -121,13 +121,15 @@ uv run --with claude-agent-sdk python evals/variants/run_variant.py KAFKA-20873 
 uv run --with claude-agent-sdk python evals/variants/run_variant.py KAFKA-20873 oneshot-review oneshot-review-1 --grade
 ```
 
+A turn can end while background subagents or shells still run. When one finishes, the session injects a turn that reports it, and the model continues there. The runner reads on until no background task runs and no finished task's turn is pending, then sends the next phase. It records each wait in the transcript as `waiting_for_background_tasks`.
+
 `--model` defaults to `claude-opus-5-5`. `--effort` applies to whichever variant runs, so pass the same value to every variant. Each run is capped at `--max-budget-usd` (default 100) and `--wall-hours` (default 4). Each run starts with no Gradle daemon running.
 
 ### Scripted approvals
 
 The RPI skills stop for a user at several points: research depth, research review, the hand-off to planning, plan approval, and the post-implementation menu. The runner answers each `AskUserQuestion` call with `variants/approver.py`:
 
-1. A rule in `variants/approver.json` matches the question text. The post-implementation menu gets "Stop here", which ends the run.
+1. A rule in `variants/approver.json` matches the question text. The post-implementation menu gets "Stop here", which ends the run. The rule matches "Implementation complete" and a summary that says the ticket "is implemented" and asks "What next?". When the menu offers no "Stop here" option, the approver sends it as free text.
 2. Otherwise the approver picks the option marked recommended.
 3. Otherwise it picks the first option.
 
@@ -152,7 +154,7 @@ Four layers enforce this:
 - **The permission callback**, which applies the same rules to the calls that ask for permission and answers `AskUserQuestion`. It never sees Read, Grep or Glob, because those do not ask for permission. That is why the hook carries the fence.
 - **Disabled tools:** WebFetch and WebSearch.
 
-The hook checks text, not the OS. The locks are on files the variant's own user owns, so a variant could restore their modes. A Bash command could reach a denied root through a variable other than `$HOME`, a symlink it creates, or a program that opens the path itself. A language runtime's HTTP client with no literal URL gets past the network rule. `denials.jsonl` and the transcript record every call, so a slip is visible in review. Running each variant as a separate OS user, or in a container with only the workspace and the Gradle cache mounted, would close these gaps.
+The hook checks text, not the OS. The locks are on files the variant's own user owns, so a variant could restore their modes. A Bash command could reach a denied root through a variable other than `$HOME`, a symlink it creates, or a program that opens the path itself. A language runtime's HTTP client with no literal URL gets past the network rule. The hook resolves relative paths against the session's starting folder, not the shell's current folder. A command that climbs with `..` from a subfolder it `cd`-ed into in an earlier Bash call can be denied although it stays inside the workspace. The model then retries another way. `denials.jsonl` and the transcript record every call, so a slip is visible in review. Running each variant as a separate OS user, or in a container with only the workspace and the Gradle cache mounted, would close these gaps.
 
 A fresh `CLAUDE_CONFIG_DIR` per run would also hide earlier sessions, but Claude Code ties the login to the config folder, so a fresh one starts logged out.
 

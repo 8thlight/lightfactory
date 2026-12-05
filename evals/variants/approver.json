@@ -2,7 +2,7 @@
   "description": "Scripted answers for AskUserQuestion during headless variant runs. Rules match the question text by case-insensitive regex, in order. A rule's answer is an option label when one matches, else free text. Questions no rule matches get the option marked recommended, else the first option.",
   "rules": [
     {
-      "match": "implementation complete|what would you like to do\\?.*(code review|simplify|reflect)",
+      "match": "implementation complete|is implemented\\b.*\\bwhat next\\?|what would you like to do\\?.*(code review|simplify|reflect)",
       "answer": "Stop here. Take no further action."
     },
     {

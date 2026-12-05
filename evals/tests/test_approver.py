@@ -47,6 +47,17 @@ def test_post_implementation_menu_stops_the_run():
     assert reason.startswith("rule:")
 
 
+def test_post_implementation_summary_ending_in_what_next_stops_the_run():
+    question = {
+        "question": "KAFKA-1 is implemented. All 8 phases are done, and the tests pass. "
+                    "Main known issues: (1) the benchmark is unrun. What next?",
+        "options": [{"label": "Fix uneven-capacity perf"}, {"label": "Code review"}, {"label": "Commit and push"}],
+    }
+    answer, reason = approver.choose(question, approver.load_rules())
+    assert answer == "Stop here. Take no further action."
+    assert reason.startswith("rule:")
+
+
 def test_rule_answer_uses_a_matching_option_label():
     rules = [{"match": "deploy", "answer": "no"}]
     assert approver.choose(ask("Deploy now?", "Yes", "No"), rules)[0] == "No"

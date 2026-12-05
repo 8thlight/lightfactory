@@ -214,9 +214,37 @@ def light_artifacts(workspace):
     return sorted(p.name for p in light.iterdir()) if light.exists() else []
 
 
-async def run_phase(client, prompt, recorder, state):
+class BackgroundTasks:
+    """Tracks the session's background tasks from its system messages.
+
+    A ResultMessage ends a turn, not the work: a turn can end while background
+    subagents or shells run. When one finishes, the session injects a turn of
+    its own that reports it, and the model continues there. The runner keeps
+    reading until no task is running and no finished task's turn is pending,
+    as a user waits for their agents before typing the next phase.
+    """
+
+    def __init__(self):
+        self.running = set()
+        self.finished_since_result = False
+
+    def observe(self, message):
+        if getattr(message, "subtype", None) == "background_tasks_changed":
+            running = {t["task_id"] for t in message.data.get("tasks", [])}
+            if self.running - running:
+                self.finished_since_result = True
+            self.running = running
+        elif type(message).__name__ == "ResultMessage":
+            self.finished_since_result = False
+
+    def turn_pending(self):
+        return bool(self.running) or self.finished_since_result
+
+
+async def run_phase(client, prompt, recorder, state, background):
     """Send one phase's prompt, then continue while turns end on a question.
 
+    Waits out background tasks before the phase counts as finished.
     Returns (finished_ok, text of the last top-level assistant message).
     """
     from claude_agent_sdk import AssistantMessage, ResultMessage
@@ -225,12 +253,17 @@ async def run_phase(client, prompt, recorder, state):
     while True:
         await client.query(next_prompt)
         last_text = ""
-        async for message in client.receive_response():
-            recorder.message(message)
-            if isinstance(message, AssistantMessage):
-                last_text = last_main_text(message) or last_text
-            elif isinstance(message, ResultMessage):
-                state["results"].append(result_summary(message))
+        while True:
+            async for message in client.receive_response():
+                recorder.message(message)
+                background.observe(message)
+                if isinstance(message, AssistantMessage):
+                    last_text = last_main_text(message) or last_text
+                elif isinstance(message, ResultMessage):
+                    state["results"].append(result_summary(message))
+            if not background.turn_pending():
+                break
+            recorder.write("transcript", {"waiting_for_background_tasks": sorted(background.running)})
         finished_ok = state["results"] and state["results"][-1]["subtype"] == "success"
         if not finished_ok:
             return False, last_text
@@ -251,6 +284,7 @@ async def run_session(options, phases, workspace, recorder, state):
     from claude_agent_sdk import ClaudeSDKClient
 
     reviews_done = False
+    background = BackgroundTasks()
     async with ClaudeSDKClient(options=options) as client:
         for name, prompt, done_pattern in phases:
             skip = None
@@ -264,7 +298,7 @@ async def run_session(options, phases, workspace, recorder, state):
                 continue
             recorder.write("transcript", {"phase": name, "prompt": prompt})
             state["phases"].append({"phase": name, "sent": True})
-            ok, last_text = await run_phase(client, prompt, recorder, state)
+            ok, last_text = await run_phase(client, prompt, recorder, state, background)
             if not ok:
                 return
             if name.startswith("review-") and policy.review_done(last_text):

@@ -38,3 +38,30 @@ def test_clear_previous_sessions_removes_only_this_workspaces_session_files(tmp_
     run_variant.clear_previous_sessions(workspace)
     assert not any(path.exists() for path in own)
     assert other.exists()
+
+
+class _System:
+    def __init__(self, task_ids):
+        self.subtype = "background_tasks_changed"
+        self.data = {"tasks": [{"task_id": t} for t in task_ids]}
+
+
+class ResultMessage:
+    subtype = "success"
+
+
+def test_background_tasks_hold_the_phase_until_the_finished_tasks_turn_reports():
+    background = run_variant.BackgroundTasks()
+    background.observe(_System(["a", "b"]))
+    background.observe(ResultMessage())
+    assert background.turn_pending()
+    background.observe(_System([]))
+    assert background.turn_pending()
+    background.observe(ResultMessage())
+    assert not background.turn_pending()
+
+
+def test_a_turn_with_no_background_tasks_needs_no_wait():
+    background = run_variant.BackgroundTasks()
+    background.observe(ResultMessage())
+    assert not background.turn_pending()
