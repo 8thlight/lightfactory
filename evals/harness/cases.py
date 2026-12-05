@@ -381,6 +381,17 @@ def selector_targets(case, selectors, files):
     return targets
 
 
+def hidden_targets(case, hidden):
+    """Gradle targets for every hidden fail-to-pass and pass-to-pass selector.
+
+    `pass_to_pass_files` lists test files the reference fix leaves unchanged.
+    They locate a pass-to-pass class's project and are never overlaid, since the
+    reference holds only the test files the fix changes.
+    """
+    files = hidden["files"] + hidden.get("pass_to_pass_files", [])
+    return selector_targets(case, all_fail_to_pass(hidden) + hidden["pass_to_pass"], files)
+
+
 def apply_patches(case, tree, patches):
     """Apply case-local patches to the overlaid test files."""
     for name in patches:
@@ -428,7 +439,7 @@ def grade(case, workdir, repeats=None):
     hidden = case["hidden_tests"]
     overlay(reference, tree, hidden["files"])
     apply_patches(case, tree, hidden.get("patches", []))
-    targets = selector_targets(case, all_fail_to_pass(hidden) + hidden["pass_to_pass"], hidden["files"])
+    targets = hidden_targets(case, hidden)
     run_results, errors = [], []
     for i in range(repeats):
         results, error = run_gradle_tests(case, tree, targets, out / f"hidden-{i + 1}.log")

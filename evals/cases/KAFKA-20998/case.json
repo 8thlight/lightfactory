@@ -1,0 +1,75 @@
+{
+  "id": "KAFKA-20998",
+  "repo": "https://github.com/apache/kafka",
+  "mirror": "kafka",
+  "ticket_url": "https://issues.apache.org/jira/browse/KAFKA-20998",
+  "reference_pr": "https://github.com/apache/kafka/pull/23419",
+  "base_commit": "e75634f3ed7da61d827acb3f286f2a4a5b4ac939",
+  "reference_commit": "dbe3c9127fbc8e32425c5ea04d0af8b7656e77a7",
+  "java": "temurin-25",
+  "gradle_args": [
+    "-PmaxTestRetries=0",
+    "-PignoreFailures=true",
+    "--continue"
+  ],
+  "repeats": 3,
+  "test_timeout": "5m",
+  "hidden_tests": {
+    "note": "Every hidden test constructs BalancedTaskAssignor, which ticket.md names in its Interface section, and calls it through the TaskAssignor interface with the GroupSpecImpl, AssignmentConfigsImpl and MemberMetadataAndStateImpl records that exist on the base commit.",
+    "files": [
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java"
+    ],
+    "primary": "ticket",
+    "suites": {
+      "ticket": {
+        "note": "Assertions that follow from the ticket and the classic HA assignor it asks to translate: the assignor's name, the TaskAssignor contract, even stateful active load per member across processes, round-robin spread of each subtopology's tasks over processes, standby placement for stateful tasks on other processes, and stateless tasks placed by total load.",
+        "fail_to_pass": [
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.testToStringReturnsName",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldThrowWhenThereAreTasksButNoMembers",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignNothingWhenThereAreNoTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesIntegralDivisorOfNumberOfTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverMembersWhereNumberOfMembersIntegralDivisorOfNumberOfTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesNotIntegralDivisorOfNumberOfTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverUnevenlyDistributedMembers",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWithMoreProcessesThanTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldSpreadTasksOfEachSubtopologyOverProcesses",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignStandbysForStatefulTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbysForStatelessTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbyToTheProcessThatOwnsTheActiveTask",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignAsManyStandbysAsCapacityAllows",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldDistributeStatelessTasksToBalanceTotalTaskLoad"
+        ]
+      },
+      "strict": {
+        "note": "The reference PR's other tests. They assert design choices the ticket does not state: the placement across processes ignores the previous assignment, reported offsets and warm-up tasks; tasks and standbys stay on their current member within a process; ties are broken independently of member order; and each round of the within-process spread levels the members' counts, checked over 200 seeded random groups.",
+        "fail_to_pass": [
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotDependOnPreviousAssignmentAcrossProcessesUnlikeStickyAssignor",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepTasksOnTheirCurrentMemberWithinAProcess",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldMoveTasksOffAnOverloadedMemberWithinAProcess",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldGiveAJoiningMemberTasksAlthoughTheOthersAreWithinTheirCeiling",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBalanceStatefulTasksOverMembersSeparatelyFromStatelessTasks",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepStandbyTasksOnTheirCurrentMemberWithinAProcess",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepATaskOnItsMemberWhenItsRoleChangesWithinAProcess",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldPlaceTasksAcrossProcessesIndependentlyOfWarmupTasksAndReportedOffsets",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBeDeterministicRegardlessOfMemberOrder",
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldProduceValidAndLevelledAssignmentsForRandomGroupsWithPreviousAssignments"
+        ]
+      }
+    },
+    "pass_to_pass": [
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest"
+    ],
+    "pass_to_pass_files": [
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/StickyTaskAssignorTest.java"
+    ]
+  },
+  "coupled_tests": {
+    "note": "This test asserts the exact text of the INFO line the reference fix logs when standby replicas fall short. A correct fix that logs other text, or nothing, fails it, so it is reported but not counted.",
+    "files": [
+      "group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java"
+    ],
+    "tests": [
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignAnyStandbysWithInsufficientCapacityAndLogTheShortfallOnce"
+    ]
+  }
+}

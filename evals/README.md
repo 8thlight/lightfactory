@@ -10,7 +10,8 @@ This directory holds the ticket cases, the harness that prepares and grades them
 evals/
 ├── cases/
 │   ├── KAFKA-20873/          # case.json, ticket.md (JIRA text), ticket-scoped.patch
-│   └── KAFKA-21366/          # case.json, ticket.md (JIRA text and KIP-1388)
+│   ├── KAFKA-21366/          # case.json, ticket.md (JIRA text and KIP-1388)
+│   └── KAFKA-20998/          # case.json, ticket.md (JIRA text and the assignor's interface)
 ├── arms/
 │   ├── run_arm.py            # run one arm on one case, headless and isolated
 │   ├── policy.py             # isolation rules and prompts
@@ -40,6 +41,7 @@ A case is a real ticket pinned to two commits: `base_commit`, the parent of the 
 - `suites`: named sets of fail-to-pass tests, which fail on the base and pass on the reference. The `primary` suite decides whether a candidate resolved the ticket. The other suites are reported beside it.
 - `patches`: case-local patches applied to the reference test files after they are copied in. A patch can add a test that checks only what the ticket asks for.
 - `pass_to_pass`: tests that pass on both. A failure here is a regression. Every suite's fail-to-pass tests are left out of this set.
+- `pass_to_pass_files`: test files the reference fix leaves unchanged. They locate a pass-to-pass class's Gradle project and are not copied over.
 - `coupled_tests`: reference tests that depend on the reference implementation's internals, such as a changed method signature. A correct fix can fail to compile against them, so the grader reports them and does not count them.
 
 Pick tickets created after the arm model's training cutoff, so the fix cannot be in the training data. Give the arms only the ticket's summary and description. Comments often link the fix. A ticket that tracks a KIP also gets the KIP's text, because the KIP is the specification a contributor works from.
@@ -62,6 +64,16 @@ The ticket tracks KIP-1388, which adds `ListGroupsOptions.requireCommittedOffset
 - A fix that marks ListGroups v6 as unstable fails the broker and integration tests. The KIP specifies v6 as a released version.
 - The group coordinator tests call internals the reference fix adds, such as `OffsetMetadataManager.hasCommittedOffsets`, so they are coupled tests.
 - On the base commit, the hidden test files do not compile, because `requireCommittedOffsets` does not exist. Validation therefore checks pass-to-pass tests on the reference only.
+
+### KAFKA-20998
+
+The ticket asks for a second built-in task assignor for Streams groups, named "balanced", translated from the classic protocol's HA assignor. Warm-up tasks and rack-aware standby placement are out of scope. The reference fix is apache/kafka PR 23419. It adds `BalancedTaskAssignor` (537 lines) in group-coordinator, adds `BalancedTaskAssignorTest` (25 tests), and generalizes the sticky assignor's JMH benchmark. It does not register the assignor as a built-in.
+
+- The hidden tests construct `BalancedTaskAssignor` by name. `ticket.md` adds an Interface section to the JIRA text that names the class, its package, the `TaskAssignor` interface and the name `"balanced"`. Without it, no fix could compile against the tests.
+- The `ticket` suite (14 tests) checks what the ticket and the classic algorithm imply: even stateful load per member across processes, each subtopology's tasks spread over processes, standbys only for stateful tasks and never on the active task's process, and stateless tasks placed by total load.
+- The `strict` suite (10 tests) checks the PR's own design choices: placement across processes ignores the previous assignment and reported offsets, tasks stay on their current member within a process, results do not depend on member order, and each round of the within-process spread levels the members' counts.
+- One test asserts the exact text of an INFO log line, so it is a coupled test.
+- The ticket also asks for JMH benchmarks. No hidden test covers them. The judge sees whether a candidate adds one.
 
 ## Harness
 

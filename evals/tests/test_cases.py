@@ -37,7 +37,7 @@ def test_every_hidden_selector_has_a_listed_test_file():
             continue
         case = cases.load_case(d.name)
         hidden = case["hidden_tests"]
-        cases.selector_targets(case, cases.all_fail_to_pass(hidden) + hidden["pass_to_pass"], hidden["files"])
+        cases.hidden_targets(case, hidden)
         coupled = case.get("coupled_tests")
         if coupled:
             cases.selector_targets(case, coupled["tests"], coupled["files"])
@@ -76,6 +76,16 @@ def test_gradle_task_args_group_filters_by_project():
         ":streams:test", "--tests", "a.B", "--tests", "a.C", "--rerun",
         ":streams:integration-tests:test", "--tests", "c.D.m", "--rerun",
     ]
+
+
+def test_hidden_targets_resolve_pass_to_pass_classes_from_unchanged_files():
+    hidden = {
+        "files": ["gc/src/test/java/org/a/NewTest.java"],
+        "pass_to_pass_files": ["gc/src/test/java/org/a/OldTest.java"],
+        "suites": {"ticket": {"fail_to_pass": ["org.a.NewTest.shouldX"]}},
+        "pass_to_pass": ["org.a.OldTest"],
+    }
+    assert cases.hidden_targets({}, hidden) == [(":gc", "org.a.NewTest.shouldX"), (":gc", "org.a.OldTest")]
 
 
 def test_selector_targets_resolve_class_and_method_selectors():
