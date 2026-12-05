@@ -233,7 +233,7 @@ The provider output is the candidate diff, either raw or as JSON with a `diff` k
 
 Every cost in these docs and in `results/` is a list-price equivalent. Claude Code reports `total_cost_usd` at the end of each session. It computes that figure on the client from the session's input, output, cache-write and cache-read tokens per model, at list prices, including subagents. The variant runner and the judge record that figure as reported. It is not what a run bills. On a Claude subscription a run uses plan allowance, not per-token charges. On an API key, the Console's usage report is the billed amount, and nobody has yet compared it with this estimate. Use the figures to compare compute between variants, such as one variant spending 11 times another.
 
-One judge run on the smoke fixture cost about $0.25 with `claude-fable-5-2` at high effort. On the KAFKA-20873 diffs, without base-file context, a run cost about $0.37, and on the larger KAFKA-21366 diffs about $0.60. Two rubrics times 3 runs times 60 candidate diffs comes to at least 360 judge calls.
+One judge run on the smoke fixture cost about $0.25 with `claude-fable-5-2` at high effort. On the KAFKA-20873 diffs, without base-file context, a run cost about $0.37, on the larger KAFKA-21366 diffs about $0.60, and on the KAFKA-20998 diffs about $0.78. Two rubrics times 3 runs times 60 candidate diffs comes to at least 360 judge calls.
 
 ## Calibration
 

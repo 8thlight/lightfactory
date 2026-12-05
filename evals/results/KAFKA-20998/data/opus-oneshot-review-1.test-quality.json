@@ -1,0 +1,93 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "test-quality",
+  "dimensions": {
+    "T1": {
+      "name": "Acceptance coverage",
+      "median": 5,
+      "spread": 0,
+      "scores": [
+        5,
+        5,
+        5
+      ],
+      "evidence": [
+        "Line numbers are counted from the new-file diff and are approximate. BalancedTaskAssignorTest.java:56-59 asserts name() is \"balanced\", toString matches, and the class is a TaskAssignor; the field at :53 uses the public no-arg constructor. :93-100 and :104-120 cover balanced stateful placement across processes, including capacity weighting. :124-137 covers standbys on other processes. :169-179 covers stateless placement by active load. :183 shouldIgnorePreviousProcessOwnership covers the ticket's distinction from the sticky assignor. GroupCoordinatorConfigTest.java:381-384 pins the class name, :393-411 checks the default list is [sticky, balanced] and that the short name \"balanced\" resolves, and :483-489 checks resolution by fully qualified class name. The JMH benchmark is delivered as a separate file and is not a testable criterion. Rack-aware assignment is excluded by the ticket and correctly has no test. Every testable criterion has at least one test.",
+        "Line numbers are counted from the diff and are approximate. group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java:56-59 asserts name() is \"balanced\", toString matches, and the class is a TaskAssignor (the field at :53 uses the public no-arg constructor). :93-100 covers round-robin stateful placement over processes. :104-120 covers balancing by process capacity. :124-137 covers standby placement on other processes. :169-179 covers stateless placement by active load. :183-196 covers the 'not sticky across processes' contrast with the sticky assignor. :200-214 and :233-250 cover member-level stickiness inside a process. GroupCoordinatorConfigTest.java:382-385, :394-411 and :483-489 cover registration as a built-in under the short name and class name, with sticky still the default. The JMH benchmark is not a test. Every testable criterion in the ticket has at least one test. The only gap against the reference checklist is that no test uses two stateful subtopologies to show per-subtopology spread.",
+        "Line numbers are counted from the diff hunks and are approximate. group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java:56 testNameAndToString asserts name() is \"balanced\" and the TaskAssignor type. :93 shouldSpreadStatefulTasksRoundRobinOverProcesses and :104 shouldBalanceStatefulTasksByProcessCapacity cover the balanced stateful placement. :124 shouldAssignStandbysToOtherProcesses covers standbys. :169 shouldAssignStatelessTasksToProcessesWithFewestActiveTasks covers stateless tasks. :183 shouldIgnorePreviousProcessOwnership covers the difference from sticky. :200, :233, :254 cover within-process member stickiness for active, standby/warmup and reported offsets. group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfigTest.java:381 pins the class name, :393-408 checks the default list is sticky,balanced and that the short name \"balanced\" resolves, :483-489 checks resolution by fully qualified class name (which also exercises the public no-arg constructor). The JMH benchmark is not a test criterion. Every testable ticket criterion has at least one test."
+      ]
+    },
+    "T2": {
+      "name": "Edge and error cases",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "BalancedTaskAssignorTest.java:63-68 covers no members and no tasks. :72-76 covers the failure path, TaskAssignorException with tasks but no members. :80-88 covers members with no tasks. :141-151 covers a single process that cannot host standbys. :155-165 covers a stateless topology with standbys configured. The CsvSource rows \"10, 10, 7, 3, 3\" (more processes than tasks) and \"1, 4, 10, 3, 1\" (one process, standby requested) cover capacity boundaries. shouldNotStarveMemberWhenKeepingTasksOnPreviousOwners and shouldNotStarveMemberWhenKeepingStandbysOnPreviousOwners cover the joining-member boundary. shouldBreakTiesBetweenPreviousOwnersRegardlessOfMemberOrder covers duplicate claims. Gaps: randomSubset only generates in-range partitions, so stale claims on removed subtopologies or out-of-range partitions are never exercised (the reference's randomClaims does this). The standby-shortfall logging path has no test. Partial standby capacity (2 requested, 2 processes) is only covered indirectly via the parameterized validity helper.",
+        "BalancedTaskAssignorTest.java:63-68 covers no members and no tasks. :72-76 covers the failure path, no members with tasks throws TaskAssignorException. :80-89 covers members with no tasks. :141-151 covers a single process that cannot host standbys. :155-165 covers stateless tasks getting no standbys. :292-315 covers duplicate active claims and duplicate offset reports with a member-order-independent tie-break. :338-352 and :356-374 cover the starvation boundary when total load does not divide evenly. CSV rows at :418-428 include one member, more processes than tasks ('10, 10, 7, 3, 3') and standbys capped by process count ('1, 4, 10, 3, 1'). Gaps: randomSubset (:517-525) only generates in-range partitions, so stale claims on removed subtopologies or partitions beyond the current count are never exercised. All tests use a single stateful subtopology. Nothing checks the shortfall log path.",
+        "BalancedTaskAssignorTest.java:63 shouldReturnEmptyAssignmentWithoutMembersAndTasks, :72 shouldThrowWithoutMembersButWithTasks (TaskAssignorException), :80 members with no tasks, :141 shouldNotAssignStandbysWithoutEnoughProcesses (single process), :155 no standbys for stateless tasks, :218 overloaded previous owner, :292 duplicate claims on the same task, :338 and :356 starvation of a joining member for actives and standbys, :377-385 randomized previous owners over five seeded configurations, :419 CsvSource row \"10, 10, 7, 3, 3\" covers more processes than tasks. Gaps against the reference checklist: no case where the requested standby count exceeds the available other processes while some standbys still fit (every row has standbys <= processes-1 or processes == 1), no stale claims on removed subtopologies or out-of-range partitions, and the shortfall log path is not asserted."
+      ]
+    },
+    "T3": {
+      "name": "Behavior focus",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "All tests go through the public assign(GroupSpec, TopologyDescriber) and name() methods and inspect only the returned GroupAssignment. There are no mocks, no reflection, and no access to the private Process, Member or PreviousOwners types. The property helpers assertValidAssignment and assertBalancedWithinProcesses state invariants that survive a refactor. Several tests pin exact tie-break outcomes instead of properties: BalancedTaskAssignorTest.java:98-100 (m1 gets {0,3}, m2 {1,4}, m3 {2,5}), :178-179 (exact stateless partitions per member), shouldNotExceedMemberShareWhenKeepingTasksOnPreviousMember (m1 keeps exactly {0,1}), and shouldNotStarveMemberWhenKeepingTasksOnPreviousOwners (m2 keeps exactly {2}, m3 gets {3}). A valid refactor with different tie-breaking would fail these. The reference tests treat the same cases as tie-breaks and assert counts.",
+        "Every test goes through the public assign(GroupSpec, TopologyDescriber) and inspects the returned GroupAssignment, for example BalancedTaskAssignorTest.java:94-100 and :431-436. There are no mocks, no reflection and no access to the private Process, Member or PreviousOwners types. Several tests pin exact tie-break outcomes that a valid refactor could change: :98-100 (m1 gets {0,3}), :178-179 (exact stateless partitions per member), :228-229 (m1 keeps exactly {0,1}), :350-352 (m1 keeps both, m2 loses task 3), :372 (m4 keeps standby 0). The candidate's Javadoc documents process-ID ordering as the tie-breaker, so part of this is documented behavior, but the choice of which previously owned tasks a member keeps is an implementation detail. The reference tests deliberately avoid asserting those.",
+        "All tests call only the public assign(GroupSpec, TopologyDescriber) and name()/toString(), e.g. BalancedTaskAssignorTest.java:57-59, :94-97, :128-131. No mocks, no reflection, no access to the private Process/Member/PreviousOwners types. Property helpers at :475 assertValidAssignment and :510 assertBalancedWithinProcesses check invariants on the returned GroupAssignment. Some tests pin exact tie-break outcomes that an equally valid refactor could change: :98-100 (m1 gets {0,3}, m2 {1,4}, m3 {2,5}), :178-179 exact stateless interleaving, :228-229 (m1 keeps exactly {0,1}), :350-352 (m1 {0,1}, m2 {2}, m3 {3}). The reference tests treat these as tie-breaks rather than properties."
+      ]
+    },
+    "T4": {
+      "name": "Assertion strength",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "Most assertions are exact. BalancedTaskAssignorTest.java:98-100 and :178-179 compare full task maps per member. shouldKeepActiveTasksOnPreviousMemberWithinProcess asserts the exact kept sets plus counts. shouldKeepAssignmentStableAcrossRebalances and both order-independence tests compare complete assignment maps. assertValidAssignment checks each stateful task is active exactly once, the replica count equals 1 + min(standbys, processes - 1), and no process holds a task twice. The parameterized test also checks the skew fixed point across processes for stateful actives. Weaker spots: assertInstanceOf(TaskAssignor.class, assignor) at :59 is true at compile time. assertValidAssignment hardcodes SUB_1 and SUB_2, and the cross-process balance check covers only stateful active tasks, so a skewed standby or stateless distribution across processes would pass. shouldNotAssignStandbysForStatelessTasks at :162-165 checks only counts.",
+        "Strong: exact per-member task maps at BalancedTaskAssignorTest.java:98-100, :178-179, :195-196, :228-229, :248-249, :350-352. Full-result equality for determinism at :288 and :312, and for stability across rebalances at :334. assertValidAssignment (:466-497) checks each stateful task is active exactly once, has the expected replica count, and never appears twice on a process. assertBalancedWithinProcesses (:503-515) checks three spread-at-most-one invariants. The skew fixed-point check at :443-459 would catch a broken balancing loop. Weaker: assertValidAssignment only inspects SUB_1, and stateless tasks are checked only by count via countAll (:527-538). The cross-process balance check covers stateful actives only, not standbys or total load. assertInstanceOf(TaskAssignor.class, assignor) at :59 is a compile-time fact. :134-135 would still pass if standbys landed on the wrong members, though :137 backstops it.",
+        "Exact-map assertions that would fail on a wrong placement: BalancedTaskAssignorTest.java:98-100, :178-179, :195-196, :211-214, :228-229, :247-250, :350-352. :288, :312 and :334 compare full member maps for determinism and stability. :475-505 assertValidAssignment checks the member key set, each stateful task active exactly once, replica count equal to 1 + min(standbys, processes-1), and no task twice on a process. :510-525 checks per-member spread <= 1 for three counts. :455-470 checks the cross-process skew fixed point. Weaker spots: :59 assertInstanceOf(TaskAssignor.class, assignor) is true by compilation, :133-136 and :148-151 assert only counts, and the cross-process balance property is checked for stateful actives only, not for standbys or stateless tasks. GroupCoordinatorConfigTest.java:393-408 assertions are specific (size, instance type, name list)."
+      ]
+    },
+    "T5": {
+      "name": "Suite fit",
+      "median": 4,
+      "spread": 0,
+      "scores": [
+        4,
+        4,
+        4
+      ],
+      "evidence": [
+        "The new test sits in the same package as the sticky assignor's test and uses the suite's fixtures: GroupSpecImpl, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas, and the nine-argument MemberMetadataAndStateImpl constructor. Method names follow the shouldX style, with testNameAndToString mirroring the existing toString test. GroupCoordinatorConfigTest changes extend the existing methods in place (:381-384, :393-411, :483-489) and reuse createConfig. Breaks from the reference-style suite: Map.of is used throughout where the suite uses mkMap/mkEntry, the file defines its own Topology record, and it introduces @ParameterizedTest with @CsvSource where the reference test file uses plain @Test with a seeded loop. I could not see the existing StickyTaskAssignorTest, so this is judged against the reference test's conventions.",
+        "The test sits in the same package as the sticky assignor test and reuses the suite's GroupSpecImpl, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas and MemberMetadataAndStateImpl (BalancedTaskAssignorTest.java:64-66, :128-130, :561-573). Method names follow the should... convention. GroupCoordinatorConfigTest.java:382-385, :394-411 and :483-489 extend the existing test methods in place and follow their assertion pattern. Small departures: testNameAndToString (:56) where the reference and sticky suite use testToStringReturnsName. Map.of is used throughout where the suite's assignor tests use mkMap/mkEntry. A local Topology record (:604-623) is defined for the describer. @ParameterizedTest with @CsvSource (:377-385, :416-428) is used where the reference uses a seeded loop. None of these is a hard break, so this sits between the anchors.",
+        "BalancedTaskAssignorTest.java sits in the same package as the sticky assignor tests and reuses the suite's fixtures GroupSpecImpl, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas and MemberMetadataAndStateImpl (:64-67, :128-131, :575-590), with JUnit 5 and should* naming. GroupCoordinatorConfigTest.java:381-384, :393-408 and :483-489 extend the existing test methods in place and follow their pattern. Small departures: it uses Map.of throughout where the surrounding suite and the reference use mkMap/mkEntry, mixes one test* name (:56) with should* names, and defines its own Topology record (:605) and two near-duplicate member builders (:575, :592) instead of a shared helper. The existing sticky test file was not provided, so fit is judged against the reference tests and the edited config test."
+      ]
+    }
+  },
+  "mean": 4.2,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 1.6263,
+  "tokens": {
+    "input_tokens": 6,
+    "output_tokens": 13805,
+    "cache_creation_input_tokens": 65341,
+    "cache_read_input_tokens": 142975
+  }
+}

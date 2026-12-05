@@ -1,0 +1,93 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "change-quality",
+  "dimensions": {
+    "C1": {
+      "name": "Requirement fit",
+      "median": 4,
+      "spread": 1,
+      "scores": [
+        5,
+        4,
+        4
+      ],
+      "evidence": [
+        "Line numbers are approximate, counted from the diff. group-coordinator/.../streams/assignor/BalancedTaskAssignor.java:56-66: `public final class BalancedTaskAssignor implements TaskAssignor`, public no-arg constructor, `name()` returns \"balanced\", in the required package. BalancedTaskAssignor.java:69-101: stateful actives, standbys, stateless, standby rebalance, then member fan-out. No warmup logic and no rack-aware logic, as the ticket asks. GroupCoordinatorConfig.java:397-400: `new BalancedTaskAssignor()` appended to STREAMS_GROUP_BUILTIN_ASSIGNORS, so the assignor is offered as a built-in with sticky still the default. jmh-benchmarks/.../StreamsTaskAssignorBenchmark.java:97-98: `@Param({\"STICKY\", \"BALANCED\"})` covers the JMH requirement. docs/streams/developer-guide/streams-rebalance-protocol.md:44: documents `balanced` and states rack tags are ignored. Minor deviation: the algorithm is a reworked design (quota heaps, standby balancing after stateless placement) rather than the 1:1 translation the ticket suggests as a starting point, but the ticket allows refinement.",
+        "Line numbers in the new files are approximate. BalancedTaskAssignor.java:56-67: `public final class BalancedTaskAssignor implements TaskAssignor`, public no-arg constructor, `name()` returns \"balanced\", in the required package. BalancedTaskAssignor.java:38-40: Javadoc states warm-ups are left to the refiner, and there is no rack-aware logic, as the ticket asks. StreamsTaskAssignorBenchmark.java:97-98: `@Param({\"STICKY\", \"BALANCED\"})` extends the JMH benchmark to the new assignor. GroupCoordinatorConfig.java:399-400: registered as a built-in after sticky, so streams now offers both. Gaps: the ticket suggests starting from a 1:1 translation and refining from benchmark results, but BalancedTaskAssignor.java:~300-350 (`assignStatefulTasks`, `balanceQuotas`) and ~415-470 (`assignStatelessTasks` with eligibility parking) are a from-scratch optimized algorithm with no benchmark numbers to justify the departures. Stateless placement by total load among eligible processes differs from the classic active-load rule.",
+        "group-coordinator/.../BalancedTaskAssignor.java:~56-66: `public final class BalancedTaskAssignor implements TaskAssignor`, public no-arg constructor, `name()` returns \"balanced\", as the Interface section asks. BalancedTaskAssignor.java:~38-55: javadoc states warm-ups are left to the refiner, and no rack-aware logic exists anywhere in the file, matching the two exclusions. GroupCoordinatorConfig.java:~397-400: registered as a built-in next to sticky, so the assignor is actually offered. jmh-benchmarks/.../StreamsTaskAssignorBenchmark.java:~97-99: `@Param({\"STICKY\", \"BALANCED\"})` covers the JMH requirement. Gap: the ticket says to start from a 1:1 translation of the classic algorithm and refine from benchmark results. BalancedTaskAssignor.java:~320-345 (`assignStatefulTasks` with heap-balanced quotas), ~425-475 (stateless placement by total load with an eligibility window) and ~50-51 (standby balancing moved after stateless placement \"on purpose\") are a redesign, with no benchmark numbers offered to justify the departures."
+      ]
+    },
+    "C2": {
+      "name": "Scope",
+      "median": 2,
+      "spread": 1,
+      "scores": [
+        2,
+        2,
+        3
+      ],
+      "evidence": [
+        "group-coordinator/.../streams/assignor/TaskAssignorUtils.java:1-67: new production helper extracted from StickyTaskAssignor. BalancedTaskAssignor never calls it (it builds MemberAssignment itself in MemberPlacer.place), so the extraction serves nothing in this ticket. StickyTaskAssignor.java:237-259: `buildGroupAssignment` and `toCompactedTaskIds` rewritten to delegate to that helper, a refactor of the unrelated sticky assignor's production code. StickyTaskAssignorTest.java:1714-1977: about 260 lines of helpers and describer records moved out to TaskAssignorTestUtils.java. The new test does reuse them, so this is traceable, but it is heavy churn in an unrelated test file. docs/streams/upgrade-guide.md:88 and streams-rebalance-protocol.md: doc updates are on topic. The benchmark rename matches the ticket's JMH ask.",
+        "TaskAssignorUtils.java:31-66 (new file) and StickyTaskAssignor.java:253 (`return TaskAssignorUtils.buildGroupAssignment(members, activeTasksAssignments, standbyTasksAssignments)`): a helper is extracted from the sticky assignor, but BalancedTaskAssignor never calls it. It builds `MemberAssignment` itself in `MemberPlacer.place`. This is a refactor of unrelated production code with no consumer in the ticket. StickyTaskAssignorTest.java:1714 onward: about 260 lines of helpers are moved to TaskAssignorTestUtils.java and replaced by 17 static imports (StickyTaskAssignorTest.java:40-56). The new test does use them, but it is a large churn in an existing test file. docs/streams/upgrade-guide.md:88 and streams-rebalance-protocol.md:44-46,129,143: docs edits, including a claim about fallback-with-warning behavior for unknown names that this diff neither implements nor tests. GroupCoordinatorConfig.java:399-400 changes the broker default of `group.streams.assignors` to `sticky,balanced`, a config default change beyond adding the class. The config test additions are tied to that registration.",
+        "group-coordinator/.../TaskAssignorUtils.java:1-67 and StickyTaskAssignor.java:~237-259: `buildGroupAssignment`/`toCompactedTaskIds` are extracted out of the sticky assignor into a new shared class, but BalancedTaskAssignor.java never imports or calls TaskAssignorUtils (it builds `MemberAssignment` itself at ~655). That is a refactor of unrelated production code with no consumer in this ticket. StickyTaskAssignorTest.java:~1717-1975: 258 lines of helpers moved out to TaskAssignorTestUtils.java. The move is motivated by reuse in the new test, but it is heavy churn in an unrelated test file. GroupCoordinatorConfig.java:~397-400 changes the default of `group.streams.assignors` to `sticky,balanced`, a public default change the ticket does not spell out, though it is defensible as part of offering the assignor. docs/streams/upgrade-guide.md:~88 and streams-rebalance-protocol.md hunks trace to the ticket."
+      ]
+    },
+    "C3": {
+      "name": "Codebase fit",
+      "median": 2,
+      "spread": 0,
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "evidence": [
+        "BalancedTaskAssignor.java:168-251: hand-written `ProcessHeap` binary heap with a positions array, where the sibling StickyTaskAssignor uses `java.util.PriorityQueue`. BalancedTaskAssignor.java:107-160: `Layout` maps tasks to int ordinals and parallel arrays (`firstTask`, `subtopologyOf`, `statefulTasks`) instead of the package's existing `TaskId` type. BalancedTaskAssignor.java:56: `final class`, while StickyTaskAssignor is a plain `public class`. TaskAssignorUtils.java:44: a shared `buildGroupAssignment` helper is introduced, then the new assignor reimplements the compaction inline at BalancedTaskAssignor.java:~730-738. BalancedTaskAssignorTest.java:~310, ~318: section banners `// ---- (a) ----`, `// ---- (b), (c), (d) ----` refer to a checklist that is not in the repo. Positive: BalancedTaskAssignorTest.java:37-42 reuses the shared fixtures, GroupCoordinatorConfigTest.java:481-489 mirrors the existing reserved-name test, and `toString()` returns `name()` like sticky.",
+        "BalancedTaskAssignor.java:~168-250: a hand-written `ProcessHeap` with a positions index and `ProcessOrder` interface, where the neighbouring StickyTaskAssignor uses `java.util.PriorityQueue` and `Comparator`. BalancedTaskAssignor.java:~107-160 (`Layout`): tasks are int ordinals in parallel arrays (`firstTask`, `subtopologyOf`, `statefulTasks`), not the package's `TaskId` type used by the sticky assignor and by the candidate's own TaskAssignorUtils. BalancedTaskAssignor.java:~90: returns an empty assignment when there are no members, without the `TaskAssignorException` path the sibling assignor imports. Positives: BalancedTaskAssignorTest.java:37-42 reuses the shared fixtures and `GroupSpecImpl`/`AssignmentConfigsImpl`. GroupCoordinatorConfigTest.java:481-503 mirrors the existing reserved-name and by-class-name tests. The benchmark keeps the existing structure and adds a param. BalancedTaskAssignorTest.java:~312-330: section markers like `// ---- (a) ----`, `// ---- (b), (c), (d) ----` reference an external checklist and match nothing in the codebase.",
+        "BalancedTaskAssignor.java:~172-260: hand-written `ProcessHeap` binary heap with position tracking, where the neighbouring StickyTaskAssignor uses `java.util.PriorityQueue` (its imports are visible in the StickyTaskAssignor.java hunk). BalancedTaskAssignor.java:~107-165: `Layout` re-encodes tasks as int ordinals instead of using the package's existing `TaskId` type, which StickyTaskAssignor and TaskAssignorUtils both use. TaskAssignorUtils.java:44-57: a shared helper is introduced, then not used by the new assignor, so the output-building logic exists twice in different forms (MemberPlacer.placeTasks ~725-735). In its favour: Logger setup, `final` parameters, license header and `toString()` returning `name()` match the local style. GroupCoordinatorConfigTest.java:~481-503 follows the existing reserved-name and class-name test patterns. BalancedTaskAssignorTest.java reuses the existing fixtures (`GroupSpecImpl`, `MemberMetadataAndStateImpl`, describers). Convention break in tests: BalancedTaskAssignorTest.java:~300-430 section markers `// ---- (a) ----` through `(j)` refer to a list that is not in the repo."
+      ]
+    },
+    "C4": {
+      "name": "Design",
+      "median": 2,
+      "spread": 0,
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "evidence": [
+        "BalancedTaskAssignor.java:168-251 (custom heap), 253-275 (`TasksByProcess` counting-sort grouping), 277-608 (`Placement` with seven parallel int arrays), 610-740 (`MemberPlacer` with a `touched` reset array): four bespoke data structures for what the reference does with sorted sets and a PriorityQueue. BalancedTaskAssignor.java:338-366: `balanceQuotas` keeps two heaps over the same quota array and calls `update` four times per move. BalancedTaskAssignor.java:414-466: `assignStatelessTasks` runs two heaps plus a `parked` array and an `isEligible` cross-multiplication, hard to verify by reading. BalancedTaskAssignor.java:503-505: `canGiveAway` javadoc names a parameter `processToGive` that does not exist. BalancedTaskAssignor.java:~520: `new int[counts[p] + 4]` is an unexplained magic slack. The ticket does ask for good performance, which partly motivates the primitive arrays, but no benchmark result justifies this level of micro-optimization, and the ordinal encoding will make the planned rack-aware standby follow-up hard to add.",
+        "BalancedTaskAssignor.java is 745 lines for what the classic algorithm expresses with sorted sets and a priority queue. ~335-360 `balanceQuotas` keeps two heaps over the same quotas with four `update` calls per move. ~415-470 `assignStatelessTasks` runs two heaps plus a `parked` array and re-admission logic on least-load change. ~480-510 `balanceStandbyTasks` lazily builds `standbysOf`/`numStandbys`, and ~560-590 `moveStandbys` does manual array growth and swap-remove. ~650-745 `MemberPlacer` has a reusable `previousOwner` array with a `touched` reset list. This is low-level optimization with no measured need, and a maintainer adding rack-aware standbys (the planned follow-up) would have to work through ordinal arrays. Comments drift from the code: class Javadoc :46-47 says stateful tasks go \"one by one to the process that stays the least loaded\" while the code deals round-robin quotas. The `canGiveAway` Javadoc (~495) refers to a `processToGive` parameter that does not exist. TaskAssignorUtils is an abstraction with one caller.",
+        "BalancedTaskAssignor.java:~167-260 (custom heap plus `ProcessOrder` interface), ~263-286 (`TasksByProcess` CSR-style grouping with an `itemsPerTask` divisor), ~353-378 (`balanceQuotas` driving two heaps with four `update` calls per move), ~425-475 (`assignStatelessTasks` with two heaps, a `parked` array and re-admission when the least active load changes). Each piece is a performance optimisation applied up front, where the ticket asks for a straight translation first and refinement from JMH results. A maintainer has to hold ordinal mappings, heap invariants and cross-multiplied load comparisons in their head to change any placement rule. Loose ends that show the cost: ~517 `canGiveAway` javadoc names a parameter `processToGive` that does not exist. ~533 `new int[counts[p] + 4]` is an unexplained magic growth pad. ~600 `Math.max(1, standbysPerTask)` guards a divide-by-zero created by the shared `itemsPerTask` trick. ~485-515 `balanceStandbyTasks` rescans all process pairs per pass while the rest of the class goes to lengths to avoid linear scans. The step ordering and member-level placement (~690-740, floor/extras rule) are clear and well commented."
+      ]
+    },
+    "C5": {
+      "name": "Merge readiness",
+      "median": 2,
+      "spread": 0,
+      "scores": [
+        2,
+        2,
+        2
+      ],
+      "evidence": [
+        "A reviewer would ask to drop or actually use TaskAssignorUtils.java (unused by the new assignor) and revert the StickyTaskAssignor.java:237-259 refactor. They would ask for benchmark numbers that justify the custom `ProcessHeap` (BalancedTaskAssignor.java:168-251) over PriorityQueue, or for a simplification. The stale javadoc at BalancedTaskAssignor.java:503 needs fixing. BalancedTaskAssignorTest.java:~310-400: the `(a)`..`(j)` banners should go, and the tests duplicate helpers already defined in the same file (inline reversal at ~385-390 vs the `reversed()` helper, inline spread loops at ~352-357 vs `assertEqualSubtopologySpreadAcrossProcesses`). docs/streams/developer-guide/streams-rebalance-protocol.md:141 asserts a fallback-with-warning behavior that this diff neither implements nor tests, so it needs verification. BalancedTaskAssignor.java:~90: an empty group with tasks returns an empty assignment silently, where a reviewer may want an explicit error. Taken together this is more than ordinary review comments, short of a full rewrite.",
+        "A reviewer would ask to: drop or justify TaskAssignorUtils.java and the StickyTaskAssignor.java:253 change, since the new assignor does not use them. Replace the custom `ProcessHeap` and int-array layout (BalancedTaskAssignor.java:~107-250) with standard collections, or show JMH numbers that justify them. Fix the stale Javadoc (class doc step 1, `canGiveAway`). Remove the `(a)`..`(j)` markers in BalancedTaskAssignorTest.java. Back or remove the docs claim at streams-rebalance-protocol.md:143 and upgrade-guide.md:88 that an unknown name falls back with a warning. Discuss changing the `group.streams.assignors` default at GroupCoordinatorConfig.java:399-400. Tests are mostly property checks with seeded randoms (BalancedTaskAssignorTest.java:~470-650) plus a few exact cases, which is reasonable coverage, and the config and benchmark changes are clean. Overall this is more than ordinary review comments but short of a full rewrite of the diff.",
+        "A reviewer would ask for more than line edits. (1) BalancedTaskAssignor.java:~167-475: justify or drop the custom heap and ordinal machinery, since no benchmark results accompany the change. (2) TaskAssignorUtils.java:1-67: remove or actually use the extracted helper. (3) BalancedTaskAssignor.java:~89-91: empty member list returns an empty assignment silently even when tasks exist, which needs a decision. (4) ~517: stale javadoc. ~533: magic constant. (5) docs/streams/upgrade-guide.md:~88 and streams-rebalance-protocol.md:~141 assert behaviour (\"falls back to the default assignor and a warning is logged\", \"rejected at broker startup\") that this diff does not implement or test beyond the reserved-name check, and the default-value change to `sticky,balanced` is a public config change needing sign-off. (6) BalancedTaskAssignorTest.java: no test for stale or out-of-range previous claims handled at ~672-680, none for the standby shortfall log at ~385, and the `(a)`..`(j)` markers need removing. Positives: broad invariant and randomised tests (BalancedTaskAssignorTest.java:~455-490, ~580-650), config tests, docs and benchmark are all present."
+      ]
+    }
+  },
+  "mean": 2.4,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 1.9452,
+  "tokens": {
+    "input_tokens": 6,
+    "output_tokens": 14267,
+    "cache_creation_input_tokens": 83662,
+    "cache_read_input_tokens": 179617
+  }
+}

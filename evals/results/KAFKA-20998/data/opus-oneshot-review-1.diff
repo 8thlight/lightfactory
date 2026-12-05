@@ -1,0 +1,1544 @@
+diff --git a/docs/streams/developer-guide/streams-rebalance-protocol.md b/docs/streams/developer-guide/streams-rebalance-protocol.md
+index ea98640..7f08f8d 100644
+--- a/docs/streams/developer-guide/streams-rebalance-protocol.md
++++ b/docs/streams/developer-guide/streams-rebalance-protocol.md
+@@ -59,11 +59,11 @@ The following features are available in the current release:
+ 
+ The following features are not yet available and should be avoided when using the new protocol:
+ 
+ * **Topology Updates**: If a topology is changed significantly (e.g., by adding new source topics or changing the number of subtopologies), a new streams group must be created.
+ 
+-* **High Availability Assignor**: The sticky assignor is the only built-in assignor and it does not support rack aware assignment, but a custom assignor registered via `group.streams.assignors` can implement it.
++* **Rack Aware Standby Task Assignment**: The built-in assignors, `sticky` and `balanced`, do not support rack aware assignment, but a custom assignor registered via `group.streams.assignors` can implement it.
+ 
+ * **Warmup Tasks**: In contrast to the "classic" rebalance protocol, warmup tasks are not an assignor feature, but the group coordinator would inject warmup tasks into an assignment. The benefit is, that warmup tasks can be used independent of the configured assignor. However, warmup task support is not implemented yet.
+ 
+ * **Regular Expressions**: Pattern-based topic subscription is not supported.
+ 
+diff --git a/docs/streams/upgrade-guide.md b/docs/streams/upgrade-guide.md
+index 4856008..31bab3d 100644
+--- a/docs/streams/upgrade-guide.md
++++ b/docs/streams/upgrade-guide.md
+@@ -83,11 +83,11 @@ Kafka Streams now validates the `application.server` configuration when `Streams
+ 
+ Kafka Streams now exposes the mapped join key alongside the `KStream` record key in KStream-GlobalKTable joins, via the new `ValueJoinerWithStreamAndMappedKey` functional interface. Four new `KStream#join` and `KStream#leftJoin` overloads accept this joiner, giving users access to the join key produced by the `KeyValueMapper` in addition to the stream record's key — without having to recompute the mapped key inside the joiner. The four existing `ValueJoinerWithKey`-based overloads for KStream-GlobalKTable joins are deprecated; their runtime behavior is unchanged (`readOnlyKey` remains the `KStream` record's key) and applications continue to compile and run without modification. More details can be found in [KIP-1340](https://cwiki.apache.org/confluence/display/KAFKA/KIP-1340%3A+Expose+Both+Mapped+Key+and+Stream+Key+in+Streams-GlobalKTable+Joins).
+ 
+ For applications using the Streams Rebalance Protocol (`group.protocol=streams`), brokers can now record a human-readable description of the group's processing topology via a pluggable backend ([KIP-1331](https://cwiki.apache.org/confluence/display/KAFKA/KIP-1331%3A+Streams+Group+Topology+Description+Plugin)). When the broker configuration `group.streams.topology.description.plugin.class` is set, Kafka Streams clients automatically push a description equivalent to `Topology#describe()` to the group coordinator, and operators can retrieve it via `Admin#describeStreamsGroups` (with `DescribeStreamsGroupsOptions#includeTopologyDescription(true)`) or `kafka-streams-groups.sh --describe --topology` — without access to the application's source code. The push can be disabled per client via the new configuration `topology.description.push.enabled` (default `true`). More details can be found in the [Topology Description Plugin](/{version}/streams/developer-guide/topology-description-plugin/) documentation.
+ 
+-For applications using the Streams Rebalance Protocol (`group.protocol=streams`), the broker-side task assignor is now pluggable ([KIP-1357](https://cwiki.apache.org/confluence/x/NoSnGQ)). Operators register assignors with the new broker configuration `group.streams.assignors`, which accepts a list of built-in assignor names and fully qualified class names of custom `TaskAssignor` implementations; the first entry is the default for groups that do not select one. An individual group picks a registered assignor by name with the new group configuration `streams.assignor.name`, for example `kafka-configs.sh --alter --entity-type groups --entity-name my-group --add-config streams.assignor.name=sticky`. When unset, the group uses the first entry of `group.streams.assignors`. The assignor a group is using is also reported by `Admin#describeStreamsGroups` and `kafka-streams-groups.sh --describe`. The default value of `group.streams.assignors` is `sticky`, so existing groups are unaffected. Custom `TaskAssignor` implementations must be thread-safe, since a single instance is shared across all groups on a broker.
++For applications using the Streams Rebalance Protocol (`group.protocol=streams`), the broker-side task assignor is now pluggable ([KIP-1357](https://cwiki.apache.org/confluence/x/NoSnGQ)). Operators register assignors with the new broker configuration `group.streams.assignors`, which accepts a list of built-in assignor names and fully qualified class names of custom `TaskAssignor` implementations; the first entry is the default for groups that do not select one. An individual group picks a registered assignor by name with the new group configuration `streams.assignor.name`, for example `kafka-configs.sh --alter --entity-type groups --entity-name my-group --add-config streams.assignor.name=sticky`. When unset, the group uses the first entry of `group.streams.assignors`. The assignor a group is using is also reported by `Admin#describeStreamsGroups` and `kafka-streams-groups.sh --describe`. Two built-in assignors are available: `sticky`, which keeps tasks on their previous owners, and `balanced`, which spreads tasks evenly over the processes of the group, following the task placement of the classic protocol's high-availability assignor. Unlike in the classic protocol, warm-up tasks are not part of the assignor, so `balanced` does not place warm-up tasks itself. The default value of `group.streams.assignors` is `sticky,balanced`, so existing groups keep using the `sticky` assignor. Custom `TaskAssignor` implementations must be thread-safe, since a single instance is shared across all groups on a broker.
+ 
+ The buffer used by `suppress()` is now headers-aware, closing one of the gaps listed under the [KIP-1285 current limitations](#current-limitations) in 4.3.0. With [`dsl.store.format=HEADERS`](/{version}/streams/developer-guide/config-streams/#dsl-store-format), each buffered value is stored together with the headers of the record it came from, so record headers are preserved across the suppression boundary: the record emitted when a buffered row is evicted carries the headers of the value being emitted. With the default `dsl.store.format=DEFAULT`, behavior is unchanged — the buffer stores plain values plus a single record context per buffered row, so a row that is updated by a later record before it is evicted preserves only the headers of that later record. The buffer's changelog records keep the existing V3 value format in both cases; under `HEADERS` the headers of the buffered old and prior values are carried in additional Kafka record headers (`vh.old`, `vh.prior`), which older versions ignore and restore the values without, so the changelog stays readable across a downgrade.
+ 
+ Kafka Streams now supports static membership with the Streams Rebalance Protocol. Applications using `group.protocol=streams` may configure `group.instance.id`. However, for topologies without persistent state stores, Kafka Streams generates a new process ID on each restart, causing the broker to recompute the group assignment and effectively negating the benefits of static membership across restarts. Static membership with the Streams Rebalance Protocol requires clients and brokers running Kafka 4.4 or newer: brokers on older versions reject `group.instance.id` on the streams group heartbeat with `INVALID_REQUEST`, which is a fatal error that shuts down the Kafka Streams client. Before downgrading brokers below 4.4, or if brokers have already been downgraded, remove `group.instance.id` from all Streams applications using `group.protocol=streams` and restart them.
+ 
+diff --git a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfig.java b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfig.java
+index e97f596..13711ad 100644
+--- a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfig.java
++++ b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfig.java
+@@ -31,10 +31,11 @@ import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignor;
+ import org.apache.kafka.coordinator.group.assignor.RangeAssignor;
+ import org.apache.kafka.coordinator.group.assignor.SimpleAssignor;
+ import org.apache.kafka.coordinator.group.assignor.UniformAssignor;
+ import org.apache.kafka.coordinator.group.streams.AssignmentRefiner;
+ import org.apache.kafka.coordinator.group.streams.NoOpAssignmentRefiner;
++import org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignor;
+ import org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignor;
+ 
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+@@ -393,11 +394,12 @@ public class GroupCoordinatorConfig {
+     public static final int STREAMS_GROUP_MAX_ASSIGNMENT_INTERVAL_MS_DEFAULT = 15000;
+ 
+     // The first entry is the default assignor for groups that do not select one. New built-in
+     // assignors must be appended so that the default does not change for existing groups.
+     private static final List<TaskAssignor> STREAMS_GROUP_BUILTIN_ASSIGNORS = List.of(
+-        new StickyTaskAssignor()
++        new StickyTaskAssignor(),
++        new BalancedTaskAssignor()
+     );
+     public static final String STREAMS_GROUP_ASSIGNORS_CONFIG = "group.streams.assignors";
+     public static final String STREAMS_GROUP_ASSIGNORS_DOC = "The server side task assignors for streams groups as a list of either names for built-in assignors or fully qualified class names for custom assignors. " +
+         "The first one in the list is considered as the default assignor to be used in the case where the streams group does not specify an assignor. " +
+         "Changing the default assignor does not trigger a rebalance for existing groups; the new default takes effect on the next rebalance. " +
+diff --git a/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignor.java b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignor.java
+new file mode 100644
+index 0000000..0fdd1d9
+--- /dev/null
++++ b/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignor.java
+@@ -0,0 +1,547 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one or more
++ * contributor license agreements. See the NOTICE file distributed with
++ * this work for additional information regarding copyright ownership.
++ * The ASF licenses this file to You under the Apache License, Version 2.0
++ * (the "License"); you may not use this file except in compliance with
++ * the License. You may obtain a copy of the License at
++ *
++ *    http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.kafka.coordinator.group.streams.assignor;
++
++import org.apache.kafka.coordinator.group.api.streams.assignor.GroupAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.GroupSpec;
++import org.apache.kafka.coordinator.group.api.streams.assignor.MemberAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.MemberAssignmentState;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignor;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignorException;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TopologyDescriber;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import java.util.ArrayList;
++import java.util.Collection;
++import java.util.Collections;
++import java.util.Comparator;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.Iterator;
++import java.util.List;
++import java.util.Map;
++import java.util.PriorityQueue;
++import java.util.Set;
++import java.util.TreeMap;
++import java.util.TreeSet;
++import java.util.function.BiConsumer;
++import java.util.function.BiFunction;
++import java.util.function.Function;
++import java.util.function.ToIntFunction;
++
++/**
++ * A task assignor that computes a balanced assignment, a translation of the task assignment algorithm of the
++ * "classic" protocol's high-availability task assignor.
++ *
++ * <p>Unlike the {@link StickyTaskAssignor}, this assignor does not try to keep tasks on the processes that owned them
++ * before. It distributes tasks evenly over the processes of the group, weighted by the number of members each process
++ * runs, in a deterministic way: the same processes always receive the same tasks. Previous ownership is only used to
++ * decide which member of a process receives a task, so that a stable group sees no movement between its members.
++ *
++ * <p>High availability is not a concern of this assignor. With the "streams" protocol, warm-up tasks that keep a task
++ * running on a caught-up member while its new owner restores the state are inserted by the assignment refiner, which
++ * runs after the task assignor. Rack-aware standby task assignment is not supported yet.
++ *
++ * <p>The assignment proceeds in the following steps, each one mirroring the classic assignor:
++ * <ol>
++ *     <li>Stateful active tasks are spread round-robin over the processes, ordered by process ID, and then balanced
++ *     over the processes by their load (tasks per member).</li>
++ *     <li>Standby tasks are assigned to the least loaded process that does not own the task yet, and then balanced
++ *     over the processes in the same way.</li>
++ *     <li>Stateless active tasks are assigned to the process with the fewest active tasks per member.</li>
++ *     <li>Within each process, the tasks are spread evenly over the members, preferring the member that owned a task
++ *     before.</li>
++ * </ol>
++ */
++public class BalancedTaskAssignor implements TaskAssignor {
++
++    private static final String BALANCED_ASSIGNOR_NAME = "balanced";
++    private static final Logger log = LoggerFactory.getLogger(BalancedTaskAssignor.class);
++
++    public BalancedTaskAssignor() {
++    }
++
++    @Override
++    public String name() {
++        return BALANCED_ASSIGNOR_NAME;
++    }
++
++    @Override
++    public String toString() {
++        return name();
++    }
++
++    @Override
++    public GroupAssignment assign(final GroupSpec groupSpec, final TopologyDescriber topologyDescriber) throws TaskAssignorException {
++        final List<TaskId> statefulTasks = new ArrayList<>();
++        final List<TaskId> statelessTasks = new ArrayList<>();
++        for (final String subtopology : topologyDescriber.subtopologies()) {
++            final int numberOfPartitions = topologyDescriber.maxNumInputPartitions(subtopology);
++            final List<TaskId> tasks = topologyDescriber.isStateful(subtopology) ? statefulTasks : statelessTasks;
++            for (int i = 0; i < numberOfPartitions; i++) {
++                tasks.add(new TaskId(subtopology, i));
++            }
++        }
++        Collections.sort(statefulTasks);
++        Collections.sort(statelessTasks);
++
++        final Map<String, Member> members = new HashMap<>(groupSpec.memberIds().size());
++        final TreeMap<String, Process> processes = new TreeMap<>();
++        for (final String memberId : groupSpec.memberIds()) {
++            final String processId = groupSpec.memberMetadata(memberId).processId();
++            final Member member = new Member(memberId, processId);
++            members.put(memberId, member);
++            processes.computeIfAbsent(processId, Process::new).members.add(member);
++        }
++
++        if (processes.isEmpty()) {
++            if (!statefulTasks.isEmpty() || !statelessTasks.isEmpty()) {
++                throw new TaskAssignorException("No member available to assign "
++                    + (statefulTasks.size() + statelessTasks.size()) + " active tasks.");
++            }
++            return new GroupAssignment(Map.of());
++        }
++
++        // The process order is the tie-breaker of every step, which makes the assignment deterministic.
++        final List<Process> sortedProcesses = new ArrayList<>(processes.values());
++
++        assignStatefulActiveTasks(sortedProcesses, statefulTasks);
++
++        final int numStandbyReplicas = groupSpec.configs().numStandbyReplicas();
++        if (numStandbyReplicas > 0) {
++            assignStandbyTasks(sortedProcesses, statefulTasks, numStandbyReplicas);
++        }
++
++        assignStatelessActiveTasks(sortedProcesses, statelessTasks);
++
++        final PreviousOwners previousOwners = PreviousOwners.of(groupSpec, members);
++        for (final Process process : sortedProcesses) {
++            process.distributeOverMembers(previousOwners);
++        }
++
++        return buildGroupAssignment(members);
++    }
++
++    private static void assignStatefulActiveTasks(final List<Process> processes, final List<TaskId> statefulTasks) {
++        final int numProcesses = processes.size();
++        int next = 0;
++        for (final TaskId task : statefulTasks) {
++            processes.get(next).addStatefulActive(task);
++            next = (next + 1) % numProcesses;
++        }
++
++        balanceTasksOverProcesses(processes, process -> process.statefulActiveTasks);
++    }
++
++    private static void assignStandbyTasks(final List<Process> processes,
++                                           final List<TaskId> statefulTasks,
++                                           final int numStandbyReplicas) {
++        final PriorityQueue<Process> processesByLoad = new PriorityQueue<>(
++            processes.size(),
++            Comparator.comparingDouble(Process::assignedTaskLoad).thenComparing(process -> process.processId)
++        );
++        processesByLoad.addAll(processes);
++
++        final List<Process> invalidProcesses = new ArrayList<>();
++        for (final TaskId task : statefulTasks) {
++            int remainingReplicas = numStandbyReplicas;
++            while (remainingReplicas > 0) {
++                Process candidate = processesByLoad.poll();
++                while (candidate != null && candidate.hasTask(task)) {
++                    invalidProcesses.add(candidate);
++                    candidate = processesByLoad.poll();
++                }
++                processesByLoad.addAll(invalidProcesses);
++                invalidProcesses.clear();
++                if (candidate == null) {
++                    break;
++                }
++                candidate.addStandby(task);
++                processesByLoad.add(candidate);
++                remainingReplicas--;
++            }
++
++            if (remainingReplicas > 0) {
++                log.warn("Unable to assign {} of {} standby tasks for task [{}]. " +
++                        "There is not enough available capacity. You should " +
++                        "increase the number of application instances " +
++                        "to maintain the requested number of standby replicas.",
++                    remainingReplicas, numStandbyReplicas, task);
++            }
++        }
++
++        balanceTasksOverProcesses(processes, process -> process.standbyTasks);
++    }
++
++    private static void assignStatelessActiveTasks(final List<Process> processes, final List<TaskId> statelessTasks) {
++        final PriorityQueue<Process> processesByActiveLoad = new PriorityQueue<>(
++            processes.size(),
++            Comparator.comparingDouble(Process::activeTaskLoad).thenComparing(process -> process.processId)
++        );
++        processesByActiveLoad.addAll(processes);
++
++        for (final TaskId task : statelessTasks) {
++            final Process process = processesByActiveLoad.poll();
++            process.addStatelessActive(task);
++            processesByActiveLoad.add(process);
++        }
++    }
++
++    /**
++     * Moves tasks between processes as long as a move reduces the skew of the assigned task load between them.
++     * A task is only moved to a process that does not own it in any role yet.
++     */
++    private static void balanceTasksOverProcesses(final List<Process> processes,
++                                                  final Function<Process, TreeSet<TaskId>> tasksToMove) {
++        boolean keepBalancing = true;
++        while (keepBalancing) {
++            keepBalancing = false;
++            for (final Process source : processes) {
++                for (final Process destination : processes) {
++                    if (source == destination || !shouldMoveATask(source, destination)) {
++                        continue;
++                    }
++                    final TreeSet<TaskId> sourceTasks = tasksToMove.apply(source);
++                    final TreeSet<TaskId> destinationTasks = tasksToMove.apply(destination);
++                    final Iterator<TaskId> sourceIterator = sourceTasks.iterator();
++                    while (sourceIterator.hasNext() && shouldMoveATask(source, destination)) {
++                        final TaskId task = sourceIterator.next();
++                        if (!destination.hasTask(task)) {
++                            sourceIterator.remove();
++                            source.assignedTasks.remove(task);
++                            destinationTasks.add(task);
++                            destination.assignedTasks.add(task);
++                            keepBalancing = true;
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    private static boolean shouldMoveATask(final Process source, final Process destination) {
++        final double skew = source.assignedTaskLoad() - destination.assignedTaskLoad();
++        if (skew <= 0) {
++            return false;
++        }
++
++        final double proposedLoadAtDestination = (destination.assignedTaskCount() + 1.0) / destination.capacity();
++        final double proposedLoadAtSource = (source.assignedTaskCount() - 1.0) / source.capacity();
++        final double proposedSkew = proposedLoadAtSource - proposedLoadAtDestination;
++
++        // A negative proposed skew means the move would only create an imbalance in the other direction.
++        // Otherwise, a task is only moved if doing so actually improves the skew.
++        return proposedSkew >= 0 && proposedSkew < skew;
++    }
++
++    private static GroupAssignment buildGroupAssignment(final Map<String, Member> members) {
++        final Map<String, MemberAssignment> memberAssignments = new HashMap<>(members.size());
++        for (final Member member : members.values()) {
++            memberAssignments.put(member.memberId, new MemberAssignment(
++                toCompactedTaskIds(member.activeTasks),
++                toCompactedTaskIds(member.standbyTasks)
++            ));
++        }
++        return new GroupAssignment(memberAssignments);
++    }
++
++    private static Map<String, Set<Integer>> toCompactedTaskIds(final List<TaskId> taskIds) {
++        final Map<String, Set<Integer>> ret = new HashMap<>();
++        for (final TaskId taskId : taskIds) {
++            ret.computeIfAbsent(taskId.subtopologyId(), subtopologyId -> new HashSet<>())
++                .add(taskId.partition());
++        }
++        return ret;
++    }
++
++    private static final class Member {
++        private final String memberId;
++        private final String processId;
++        private final List<TaskId> activeTasks = new ArrayList<>();
++        private final List<TaskId> standbyTasks = new ArrayList<>();
++        private int statefulActiveTaskCount;
++
++        private Member(final String memberId, final String processId) {
++            this.memberId = memberId;
++            this.processId = processId;
++        }
++
++        private int activeTaskCount() {
++            return activeTasks.size();
++        }
++
++        private int taskCount() {
++            return activeTasks.size() + standbyTasks.size();
++        }
++    }
++
++    /**
++     * The previous owners of each task, used to keep a task on the same member when it stays on the same process.
++     */
++    private record PreviousOwners(
++        Map<String, Member> members,
++        Map<TaskId, String> activeOwner,
++        Map<TaskId, List<String>> standbyOwners,
++        Map<TaskId, List<String>> reportedOwners
++    ) {
++        private static PreviousOwners of(final GroupSpec groupSpec, final Map<String, Member> members) {
++            final Map<TaskId, String> activeOwner = new HashMap<>();
++            final Map<TaskId, List<String>> standbyOwners = new HashMap<>();
++            final Map<TaskId, List<String>> reportedOwners = new HashMap<>();
++            for (final String memberId : groupSpec.memberIds()) {
++                final MemberAssignmentState state = groupSpec.memberAssignmentState(memberId);
++                state.activeTasks().forEach((subtopologyId, partitions) -> {
++                    for (final int partition : partitions) {
++                        // A task should have a single active owner; if several members claim it, the smallest
++                        // member ID wins, so that the result does not depend on the order of the members.
++                        activeOwner.merge(new TaskId(subtopologyId, partition), memberId,
++                            (owner1, owner2) -> owner1.compareTo(owner2) <= 0 ? owner1 : owner2);
++                    }
++                });
++                addOwners(standbyOwners, state.standbyTasks(), memberId);
++                addOwners(standbyOwners, state.warmupTasks(), memberId);
++                state.taskOffsets().forEach((subtopologyId, offsets) -> {
++                    for (final int partition : offsets.keySet()) {
++                        reportedOwners.computeIfAbsent(new TaskId(subtopologyId, partition), task -> new ArrayList<>(1))
++                            .add(memberId);
++                    }
++                });
++            }
++            return new PreviousOwners(members, activeOwner, standbyOwners, reportedOwners);
++        }
++
++        private static void addOwners(final Map<TaskId, List<String>> owners,
++                                      final Map<String, Set<Integer>> tasks,
++                                      final String memberId) {
++            tasks.forEach((subtopologyId, partitions) -> {
++                for (final int partition : partitions) {
++                    owners.computeIfAbsent(new TaskId(subtopologyId, partition), task -> new ArrayList<>(1)).add(memberId);
++                }
++            });
++        }
++
++        /**
++         * Returns the member of the given process that owned the task before as an active task, or {@code null}.
++         */
++        private Member activeOwnerOn(final Process process, final TaskId task) {
++            return onProcess(process, activeOwner.get(task));
++        }
++
++        /**
++         * Returns the member of the given process that owned the task before in any role, ranking standby and warm-up
++         * tasks first, then active tasks, then state reported on local disk; or {@code null} if there is none.
++         */
++        private Member anyOwnerOn(final Process process, final TaskId task) {
++            final Member standbyOwner = smallestOnProcess(process, standbyOwners.get(task));
++            if (standbyOwner != null) {
++                return standbyOwner;
++            }
++            final Member activeOwner = activeOwnerOn(process, task);
++            if (activeOwner != null) {
++                return activeOwner;
++            }
++            return smallestOnProcess(process, reportedOwners.get(task));
++        }
++
++        /**
++         * Returns the member with the smallest member ID among the given ones that is on the given process, so that
++         * the result does not depend on the order of the members; or {@code null} if there is none.
++         */
++        private Member smallestOnProcess(final Process process, final List<String> memberIds) {
++            Member first = null;
++            if (memberIds != null) {
++                for (final String memberId : memberIds) {
++                    final Member member = onProcess(process, memberId);
++                    if (member != null && (first == null || member.memberId.compareTo(first.memberId) < 0)) {
++                        first = member;
++                    }
++                }
++            }
++            return first;
++        }
++
++        private Member onProcess(final Process process, final String memberId) {
++            if (memberId == null) {
++                return null;
++            }
++            final Member member = members.get(memberId);
++            return member != null && member.processId.equals(process.processId) ? member : null;
++        }
++    }
++
++    private static final class Process {
++        private final String processId;
++        private final List<Member> members = new ArrayList<>();
++        private final TreeSet<TaskId> statefulActiveTasks = new TreeSet<>();
++        private final List<TaskId> statelessActiveTasks = new ArrayList<>();
++        private final TreeSet<TaskId> standbyTasks = new TreeSet<>();
++        // All tasks owned by this process, in any role.
++        private final Set<TaskId> assignedTasks = new HashSet<>();
++
++        private Process(final String processId) {
++            this.processId = processId;
++        }
++
++        private int capacity() {
++            return members.size();
++        }
++
++        private int assignedTaskCount() {
++            return assignedTasks.size();
++        }
++
++        private double assignedTaskLoad() {
++            return (double) assignedTaskCount() / capacity();
++        }
++
++        private double activeTaskLoad() {
++            return (double) (statefulActiveTasks.size() + statelessActiveTasks.size()) / capacity();
++        }
++
++        private boolean hasTask(final TaskId task) {
++            return assignedTasks.contains(task);
++        }
++
++        private void addStatefulActive(final TaskId task) {
++            statefulActiveTasks.add(task);
++            assignedTasks.add(task);
++        }
++
++        private void addStatelessActive(final TaskId task) {
++            statelessActiveTasks.add(task);
++            assignedTasks.add(task);
++        }
++
++        private void addStandby(final TaskId task) {
++            standbyTasks.add(task);
++            assignedTasks.add(task);
++        }
++
++        /**
++         * Spreads the tasks of this process evenly over its members. Stateful active tasks are balanced first, then
++         * stateless active tasks are balanced by the members' active task count, and finally standby tasks by the
++         * members' total task count. In each step, a task goes to the member that owned it before, as long as that
++         * member has not reached its share yet.
++         */
++        private void distributeOverMembers(final PreviousOwners previousOwners) {
++            members.sort(Comparator.comparing(member -> member.memberId));
++
++            distribute(
++                statefulActiveTasks,
++                previousOwners::activeOwnerOn,
++                member -> member.statefulActiveTaskCount,
++                (member, task) -> {
++                    member.activeTasks.add(task);
++                    member.statefulActiveTaskCount++;
++                }
++            );
++            distribute(
++                statelessActiveTasks,
++                previousOwners::activeOwnerOn,
++                Member::activeTaskCount,
++                (member, task) -> member.activeTasks.add(task)
++            );
++            distribute(
++                standbyTasks,
++                previousOwners::anyOwnerOn,
++                Member::taskCount,
++                (member, task) -> member.standbyTasks.add(task)
++            );
++        }
++
++        /**
++         * Hands the given tasks to the members of this process, so that the members' loads end up differing by at most
++         * one. The members' loads must already differ by at most one before the call.
++         *
++         * <p>When the total load {@code L} does not divide evenly over the {@code m} members, only {@code L mod m}
++         * members can end up at the upper level {@code ceil(L / m)}. A previous owner keeps a task only while that
++         * keeps it at or below the upper level and a slot at the upper level is still free, so that keeping tasks on
++         * their previous owners can never starve another member.
++         */
++        private void distribute(final Collection<TaskId> tasks,
++                                final BiFunction<Process, TaskId, Member> previousOwner,
++                                final ToIntFunction<Member> load,
++                                final BiConsumer<Member, TaskId> sink) {
++            if (members.size() == 1) {
++                final Member member = members.get(0);
++                for (final TaskId task : tasks) {
++                    sink.accept(member, task);
++                }
++                return;
++            }
++
++            int totalLoad = tasks.size();
++            for (final Member member : members) {
++                totalLoad += load.applyAsInt(member);
++            }
++            final int upperLevel = (totalLoad + members.size() - 1) / members.size();
++            int freeUpperSlots = freeUpperSlots(totalLoad, upperLevel, load);
++
++            final List<TaskId> remaining = new ArrayList<>();
++            for (final TaskId task : tasks) {
++                final Member owner = previousOwner.apply(this, task);
++                final int newLoad = owner == null ? Integer.MAX_VALUE : load.applyAsInt(owner) + 1;
++                if (newLoad < upperLevel) {
++                    sink.accept(owner, task);
++                } else if (newLoad == upperLevel && freeUpperSlots > 0) {
++                    sink.accept(owner, task);
++                    freeUpperSlots--;
++                } else {
++                    remaining.add(task);
++                }
++            }
++
++            assignToLeastLoaded(remaining, load, sink);
++        }
++
++        /**
++         * Returns how many more members may reach the upper level: {@code L mod m} if the total load {@code L} does
++         * not divide evenly over the {@code m} members, otherwise all of them, less the members already there.
++         */
++        private int freeUpperSlots(final int totalLoad, final int upperLevel, final ToIntFunction<Member> load) {
++            final int remainder = totalLoad % members.size();
++            int freeUpperSlots = remainder == 0 ? members.size() : remainder;
++            for (final Member member : members) {
++                if (load.applyAsInt(member) >= upperLevel) {
++                    freeUpperSlots--;
++                }
++            }
++            return freeUpperSlots;
++        }
++
++        private void assignToLeastLoaded(final List<TaskId> tasks,
++                                         final ToIntFunction<Member> load,
++                                         final BiConsumer<Member, TaskId> sink) {
++            if (tasks.isEmpty()) {
++                return;
++            }
++            final PriorityQueue<Member> membersByLoad = new PriorityQueue<>(
++                members.size(),
++                Comparator.comparingInt(load).thenComparing(member -> member.memberId)
++            );
++            membersByLoad.addAll(members);
++            for (final TaskId task : tasks) {
++                final Member member = membersByLoad.poll();
++                sink.accept(member, task);
++                membersByLoad.add(member);
++            }
++        }
++    }
++}
+diff --git a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfigTest.java b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfigTest.java
+index d894c7b..a305b5f 100644
+--- a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfigTest.java
++++ b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/GroupCoordinatorConfigTest.java
+@@ -37,10 +37,11 @@ import org.apache.kafka.coordinator.group.assignor.UniformAssignor;
+ import org.apache.kafka.coordinator.group.streams.AssignmentRefiner;
+ import org.apache.kafka.coordinator.group.streams.MemberTaskOffsets;
+ import org.apache.kafka.coordinator.group.streams.NoOpAssignmentRefiner;
+ import org.apache.kafka.coordinator.group.streams.StreamsGroupMember;
+ import org.apache.kafka.coordinator.group.streams.TasksTuple;
++import org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignor;
+ import org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignor;
+ import org.apache.kafka.coordinator.group.streams.topics.ConfiguredSubtopology;
+ 
+ import org.junit.jupiter.api.Test;
+ 
+@@ -377,25 +378,38 @@ public class GroupCoordinatorConfigTest {
+         // we should ensure that they are not changed by mistake.
+         assertEquals(
+             "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignor",
+             StickyTaskAssignor.class.getName()
+         );
++        assertEquals(
++            "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignor",
++            BalancedTaskAssignor.class.getName()
++        );
+     }
+ 
+     @Test
+     public void testStreamsGroupAssignors() {
+         Map<String, Object> configs = new HashMap<>();
+         GroupCoordinatorConfig config;
+         List<TaskAssignor> assignors;
+ 
+         // Test default config. The default is every built-in assignor, in declaration order.
+-        assertEquals(List.of("sticky"), GroupCoordinatorConfig.STREAMS_GROUP_ASSIGNORS_DEFAULT);
++        assertEquals(List.of("sticky", "balanced"), GroupCoordinatorConfig.STREAMS_GROUP_ASSIGNORS_DEFAULT);
+         config = createConfig(configs);
+         assignors = config.streamsGroupAssignors();
+-        assertEquals(1, assignors.size());
++        assertEquals(2, assignors.size());
+         assertInstanceOf(StickyTaskAssignor.class, assignors.get(0));
+-        assertEquals(List.of("sticky"), config.streamsGroupAssignorNames());
++        assertInstanceOf(BalancedTaskAssignor.class, assignors.get(1));
++        assertEquals(List.of("sticky", "balanced"), config.streamsGroupAssignorNames());
++
++        // Test the balanced built-in assignor by its short name.
++        configs.put(GroupCoordinatorConfig.STREAMS_GROUP_ASSIGNORS_CONFIG, "balanced");
++        config = createConfig(configs);
++        assignors = config.streamsGroupAssignors();
++        assertEquals(1, assignors.size());
++        assertInstanceOf(BalancedTaskAssignor.class, assignors.get(0));
++        assertEquals(List.of("balanced"), config.streamsGroupAssignorNames());
+ 
+         // Test custom assignor.
+         configs.put(GroupCoordinatorConfig.STREAMS_GROUP_ASSIGNORS_CONFIG, CustomTaskAssignor.class.getName());
+         config = createConfig(configs);
+         assignors = config.streamsGroupAssignors();
+@@ -465,10 +479,17 @@ public class GroupCoordinatorConfigTest {
+         GroupCoordinatorConfig config = createConfig(configs);
+         List<TaskAssignor> assignors = config.streamsGroupAssignors();
+         assertEquals(1, assignors.size());
+         assertInstanceOf(StickyTaskAssignor.class, assignors.get(0));
+         assertEquals(List.of("sticky"), config.streamsGroupAssignorNames());
++
++        configs.put(GroupCoordinatorConfig.STREAMS_GROUP_ASSIGNORS_CONFIG, BalancedTaskAssignor.class.getName());
++        config = createConfig(configs);
++        assignors = config.streamsGroupAssignors();
++        assertEquals(1, assignors.size());
++        assertInstanceOf(BalancedTaskAssignor.class, assignors.get(0));
++        assertEquals(List.of("balanced"), config.streamsGroupAssignorNames());
+     }
+ 
+     @Test
+     public void testStreamsGroupAssignorsWithInvalidClassFails() {
+         Map<String, Object> configs = new HashMap<>();
+diff --git a/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java
+new file mode 100644
+index 0000000..5778507
+--- /dev/null
++++ b/group-coordinator/src/test/java/org/apache/kafka/coordinator/group/streams/assignor/BalancedTaskAssignorTest.java
+@@ -0,0 +1,624 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one or more
++ * contributor license agreements. See the NOTICE file distributed with
++ * this work for additional information regarding copyright ownership.
++ * The ASF licenses this file to You under the Apache License, Version 2.0
++ * (the "License"); you may not use this file except in compliance with
++ * the License. You may obtain a copy of the License at
++ *
++ *    http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package org.apache.kafka.coordinator.group.streams.assignor;
++
++import org.apache.kafka.coordinator.group.api.streams.assignor.GroupAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.MemberAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignor;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignorException;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TopologyDescriber;
++
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.CsvSource;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.NoSuchElementException;
++import java.util.Optional;
++import java.util.Random;
++import java.util.Set;
++import java.util.TreeMap;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertInstanceOf;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++public class BalancedTaskAssignorTest {
++
++    private static final String SUB_1 = "subtopology1";
++    private static final String SUB_2 = "subtopology2";
++
++    private final BalancedTaskAssignor assignor = new BalancedTaskAssignor();
++
++    @Test
++    public void testNameAndToString() {
++        assertEquals("balanced", assignor.name());
++        assertEquals(assignor.name(), assignor.toString());
++        assertInstanceOf(TaskAssignor.class, assignor);
++    }
++
++    @Test
++    public void shouldReturnEmptyAssignmentWithoutMembersAndTasks() {
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(Map.of(), AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(), Set.of())
++        );
++        assertTrue(result.members().isEmpty());
++    }
++
++    @Test
++    public void shouldThrowWithoutMembersButWithTasks() {
++        assertThrows(TaskAssignorException.class, () -> assignor.assign(
++            new GroupSpecImpl(Map.of(), AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 1), Set.of(SUB_1))
++        ));
++    }
++
++    @Test
++    public void shouldAssignEmptyAssignmentToEveryMemberWithoutTasks() {
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(Map.of("m1", member("p1"), "m2", member("p2")), AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(), Set.of())
++        );
++        assertEquals(Set.of("m1", "m2"), result.members().keySet());
++        for (final MemberAssignment assignment : result.members().values()) {
++            assertTrue(assignment.activeTasks().isEmpty());
++            assertTrue(assignment.standbyTasks().isEmpty());
++        }
++    }
++
++    @Test
++    public void shouldSpreadStatefulTasksRoundRobinOverProcesses() {
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(Map.of("m1", member("p1"), "m2", member("p2"), "m3", member("p3")), AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 6), Set.of(SUB_1))
++        );
++        assertEquals(Map.of(SUB_1, Set.of(0, 3)), result.members().get("m1").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(1, 4)), result.members().get("m2").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(2, 5)), result.members().get("m3").activeTasks());
++    }
++
++    @Test
++    public void shouldBalanceStatefulTasksByProcessCapacity() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "a1", member("pA"),
++            "b1", member("pB"),
++            "b2", member("pB"),
++            "b3", member("pB")
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 8), Set.of(SUB_1))
++        );
++
++        assertEquals(2, activeCount(result, "a1"));
++        assertEquals(2, activeCount(result, "b1"));
++        assertEquals(2, activeCount(result, "b2"));
++        assertEquals(2, activeCount(result, "b3"));
++        assertValidAssignment(result, members, 8, 0);
++    }
++
++    @Test
++    public void shouldAssignStandbysToOtherProcesses() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1"), "m2", member("p2"), "m3", member("p3")
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(2)),
++            new Topology(Map.of(SUB_1, 3), Set.of(SUB_1))
++        );
++
++        for (final MemberAssignment assignment : result.members().values()) {
++            assertEquals(1, count(assignment.activeTasks()));
++            assertEquals(2, count(assignment.standbyTasks()));
++        }
++        assertValidAssignment(result, members, 3, 2);
++    }
++
++    @Test
++    public void shouldNotAssignStandbysWithoutEnoughProcesses() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of("m1", member("p1"), "m2", member("p1"));
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(2, activeCount(result, "m1"));
++        assertEquals(2, activeCount(result, "m2"));
++        assertTrue(result.members().get("m1").standbyTasks().isEmpty());
++        assertTrue(result.members().get("m2").standbyTasks().isEmpty());
++    }
++
++    @Test
++    public void shouldNotAssignStandbysForStatelessTasks() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of("m1", member("p1"), "m2", member("p2"));
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)),
++            new Topology(Map.of(SUB_1, 4), Set.of())
++        );
++
++        assertEquals(2, activeCount(result, "m1"));
++        assertEquals(2, activeCount(result, "m2"));
++        assertTrue(result.members().get("m1").standbyTasks().isEmpty());
++        assertTrue(result.members().get("m2").standbyTasks().isEmpty());
++    }
++
++    @Test
++    public void shouldAssignStatelessTasksToProcessesWithFewestActiveTasks() {
++        // Three stateful tasks are spread round-robin, so p1 gets two and p2 one. The stateless tasks then go to the
++        // process with the fewest active tasks per member first, which evens out the active task count.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of("m1", member("p1"), "m2", member("p2"));
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 3, SUB_2, 3), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0, 2), SUB_2, Set.of(1)), result.members().get("m1").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(1), SUB_2, Set.of(0, 2)), result.members().get("m2").activeTasks());
++    }
++
++    @Test
++    public void shouldIgnorePreviousProcessOwnership() {
++        // Unlike the sticky assignor, the balanced assignor computes the same process-level assignment regardless of
++        // what the processes owned before.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1", Map.of(SUB_1, Set.of(1, 2, 3)), Map.of(), Map.of()),
++            "m2", member("p2", Map.of(SUB_1, Set.of(0)), Map.of(), Map.of())
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0, 2)), result.members().get("m1").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(1, 3)), result.members().get("m2").activeTasks());
++    }
++
++    @Test
++    public void shouldKeepActiveTasksOnPreviousMemberWithinProcess() {
++        // Without previous ownership, m1 would get tasks 0 and 2.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1", Map.of(SUB_1, Set.of(1, 3)), Map.of(), Map.of()),
++            "m2", member("p1", Map.of(SUB_1, Set.of(0, 2)), Map.of(), Map.of())
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 4, SUB_2, 2), Set.of(SUB_1))
++        );
++
++        assertEquals(Set.of(1, 3), result.members().get("m1").activeTasks().get(SUB_1));
++        assertEquals(Set.of(0, 2), result.members().get("m2").activeTasks().get(SUB_1));
++        assertEquals(3, activeCount(result, "m1"));
++        assertEquals(3, activeCount(result, "m2"));
++    }
++
++    @Test
++    public void shouldNotExceedMemberShareWhenKeepingTasksOnPreviousMember() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1", Map.of(SUB_1, Set.of(0, 1, 2, 3)), Map.of(), Map.of()),
++            "m2", member("p1")
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0, 1)), result.members().get("m1").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(2, 3)), result.members().get("m2").activeTasks());
++    }
++
++    @Test
++    public void shouldPreferPreviousStandbyOrWarmupMemberForStandbyWithinProcess() {
++        // p1 gets active tasks 0 and 2, p2 gets 1 and 3; each takes the other's tasks as standbys. Without previous
++        // ownership, m3 would get standby 0 and m4 standby 2.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1"),
++            "m2", member("p1"),
++            "m3", member("p2", Map.of(), Map.of(), Map.of(SUB_1, Set.of(2))),
++            "m4", member("p2", Map.of(), Map.of(SUB_1, Set.of(0)), Map.of())
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0, 2)), mergedActive(result, "m1", "m2"));
++        assertEquals(Map.of(SUB_1, Set.of(2)), result.members().get("m3").standbyTasks());
++        assertEquals(Map.of(SUB_1, Set.of(0)), result.members().get("m4").standbyTasks());
++        assertValidAssignment(result, members, 4, 1);
++    }
++
++    @Test
++    public void shouldPreferMemberReportingOffsetsForStandbyWithinProcess() {
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1"),
++            "m2", member("p1"),
++            "m3", memberWithOffsets("p2", Map.of(SUB_1, Map.of(2, 10L))),
++            "m4", memberWithOffsets("p2", Map.of(SUB_1, Map.of(0, 10L)))
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(2)), result.members().get("m3").standbyTasks());
++        assertEquals(Map.of(SUB_1, Set.of(0)), result.members().get("m4").standbyTasks());
++        assertValidAssignment(result, members, 4, 1);
++    }
++
++    @Test
++    public void shouldBeDeterministicRegardlessOfMemberOrder() {
++        final LinkedHashMap<String, MemberMetadataAndStateImpl> members = new LinkedHashMap<>();
++        for (int i = 0; i < 12; i++) {
++            members.put("member" + i, member("process" + (i % 5)));
++        }
++        final LinkedHashMap<String, MemberMetadataAndStateImpl> reversed = new LinkedHashMap<>();
++        final List<String> keys = new ArrayList<>(members.keySet());
++        Collections.reverse(keys);
++        keys.forEach(key -> reversed.put(key, members.get(key)));
++
++        final Topology topology = new Topology(Map.of(SUB_1, 17, SUB_2, 9), Set.of(SUB_1));
++        final GroupAssignment result1 = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++        final GroupAssignment result2 = assignor.assign(
++            new GroupSpecImpl(reversed, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++
++        assertEquals(result1.members(), result2.members());
++    }
++
++    @Test
++    public void shouldBreakTiesBetweenPreviousOwnersRegardlessOfMemberOrder() {
++        // m2 and m3 both report state for task 0, and m4 and m5 both claim active task 1; whichever member is listed
++        // first must not decide who keeps the task.
++        final LinkedHashMap<String, MemberMetadataAndStateImpl> members = new LinkedHashMap<>();
++        members.put("m1", member("p1"));
++        members.put("m2", memberWithOffsets("p2", Map.of(SUB_1, Map.of(0, 10L))));
++        members.put("m3", memberWithOffsets("p2", Map.of(SUB_1, Map.of(0, 10L))));
++        members.put("m4", member("p2", Map.of(SUB_1, Set.of(1)), Map.of(), Map.of()));
++        members.put("m5", member("p2", Map.of(SUB_1, Set.of(1)), Map.of(), Map.of()));
++        final LinkedHashMap<String, MemberMetadataAndStateImpl> reversed = new LinkedHashMap<>();
++        final List<String> keys = new ArrayList<>(members.keySet());
++        Collections.reverse(keys);
++        keys.forEach(key -> reversed.put(key, members.get(key)));
++
++        final Topology topology = new Topology(Map.of(SUB_1, 2), Set.of(SUB_1));
++        final GroupAssignment result1 = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++        final GroupAssignment result2 = assignor.assign(
++            new GroupSpecImpl(reversed, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++
++        assertEquals(result1.members(), result2.members());
++        // Ties go to the smallest member ID.
++        assertEquals(Map.of(SUB_1, Set.of(0)), result1.members().get("m2").standbyTasks());
++        assertEquals(Map.of(SUB_1, Set.of(1)), result1.members().get("m4").activeTasks());
++    }
++
++    @Test
++    public void shouldKeepAssignmentStableAcrossRebalances() {
++        final Map<String, MemberMetadataAndStateImpl> members = new HashMap<>();
++        for (int i = 0; i < 9; i++) {
++            members.put("member" + i, member("process" + (i % 4)));
++        }
++        final Topology topology = new Topology(Map.of(SUB_1, 20, SUB_2, 7), Set.of(SUB_1));
++        final GroupAssignment first = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++
++        final Map<String, MemberMetadataAndStateImpl> updated = new HashMap<>();
++        first.members().forEach((memberId, assignment) -> updated.put(memberId, member(
++            members.get(memberId).processId(), assignment.activeTasks(), assignment.standbyTasks(), Map.of())));
++        final GroupAssignment second = assignor.assign(
++            new GroupSpecImpl(updated, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)), topology);
++
++        assertEquals(first.members(), second.members());
++    }
++
++    @Test
++    public void shouldNotStarveMemberWhenKeepingTasksOnPreviousOwners() {
++        // A fixed share of ceil(4 / 3) = 2 would let m1 and m2 keep two tasks each and leave m3 empty.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1", Map.of(SUB_1, Set.of(0, 1)), Map.of(), Map.of()),
++            "m2", member("p1", Map.of(SUB_1, Set.of(2, 3)), Map.of(), Map.of()),
++            "m3", member("p1")
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT),
++            new Topology(Map.of(SUB_1, 4), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0, 1)), result.members().get("m1").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(2)), result.members().get("m2").activeTasks());
++        assertEquals(Map.of(SUB_1, Set.of(3)), result.members().get("m3").activeTasks());
++    }
++
++    @Test
++    public void shouldNotStarveMemberWhenKeepingStandbysOnPreviousOwners() {
++        // p1 gets active tasks 0, 2, 4 and p2 gets 1, 3, 5, one per member. p2's standbys 0, 2, 4 were all previously
++        // on m4, but m4 can keep only one of them on top of its active task.
++        final Map<String, MemberMetadataAndStateImpl> members = Map.of(
++            "m1", member("p1"),
++            "m2", member("p1"),
++            "m3", member("p1"),
++            "m4", member("p2", Map.of(), Map.of(SUB_1, Set.of(0, 2, 4)), Map.of()),
++            "m5", member("p2"),
++            "m6", member("p2")
++        );
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(1)),
++            new Topology(Map.of(SUB_1, 6), Set.of(SUB_1))
++        );
++
++        assertEquals(Map.of(SUB_1, Set.of(0)), result.members().get("m4").standbyTasks());
++        assertValidAssignment(result, members, 6, 1);
++        assertBalancedWithinProcesses(result, members);
++    }
++
++    @ParameterizedTest
++    @CsvSource({
++        // processes, members, stateful partitions, stateless partitions, standbys, seed
++        "1, 3, 4, 0, 0, 1",
++        "1, 5, 13, 7, 0, 2",
++        "2, 7, 20, 9, 1, 3",
++        "3, 10, 31, 17, 2, 4",
++        "5, 23, 64, 40, 1, 5",
++    })
++    public void shouldStayBalancedWithArbitraryPreviousOwners(final int numProcesses,
++                                                             final int numMembers,
++                                                             final int statefulPartitions,
++                                                             final int statelessPartitions,
++                                                             final int numStandbys,
++                                                             final long seed) {
++        // Every member claims a random subset of the tasks as previous active, standby, or warm-up task, so the
++        // previous owners pull in arbitrary directions; the result must still be valid and balanced.
++        final Random random = new Random(seed);
++        final Map<String, MemberMetadataAndStateImpl> members = new HashMap<>();
++        for (int i = 0; i < numMembers; i++) {
++            members.put("member" + i, member(
++                "process" + (i % numProcesses),
++                Map.of(SUB_1, randomSubset(random, statefulPartitions), SUB_2, randomSubset(random, statelessPartitions)),
++                Map.of(SUB_1, randomSubset(random, statefulPartitions)),
++                Map.of(SUB_1, randomSubset(random, statefulPartitions))
++            ));
++        }
++
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(numStandbys)),
++            new Topology(Map.of(SUB_1, statefulPartitions, SUB_2, statelessPartitions), Set.of(SUB_1))
++        );
++
++        assertValidAssignment(result, members, statefulPartitions, numStandbys);
++        assertEquals(statelessPartitions, countAll(result, SUB_2, true));
++        assertBalancedWithinProcesses(result, members);
++    }
++
++    @ParameterizedTest
++    @CsvSource({
++        // processes, members, stateful partitions, stateless partitions, standbys
++        "1, 1, 5, 5, 0",
++        "1, 4, 10, 3, 1",
++        "3, 3, 10, 0, 1",
++        "3, 7, 10, 11, 1",
++        "4, 9, 31, 7, 2",
++        "5, 13, 64, 64, 2",
++        "10, 10, 7, 3, 3",
++        "20, 50, 100, 100, 1",
++        "50, 200, 500, 300, 2",
++    })
++    public void shouldComputeValidAndBalancedAssignment(final int numProcesses,
++                                                        final int numMembers,
++                                                        final int statefulPartitions,
++                                                        final int statelessPartitions,
++                                                        final int numStandbys) {
++        final Map<String, MemberMetadataAndStateImpl> members = new HashMap<>();
++        for (int i = 0; i < numMembers; i++) {
++            members.put("member" + i, member("process" + (i % numProcesses)));
++        }
++        final Map<String, Integer> partitions = new HashMap<>();
++        partitions.put(SUB_1, statefulPartitions);
++        if (statelessPartitions > 0) {
++            partitions.put(SUB_2, statelessPartitions);
++        }
++
++        final GroupAssignment result = assignor.assign(
++            new GroupSpecImpl(members, AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(numStandbys)),
++            new Topology(partitions, Set.of(SUB_1))
++        );
++
++        assertValidAssignment(result, members, statefulPartitions, numStandbys);
++        assertEquals(statelessPartitions, countAll(result, SUB_2, true));
++
++        final Map<String, List<String>> membersByProcess = assertBalancedWithinProcesses(result, members);
++
++        // Across processes, the stateful active task load (tasks per member) is balanced, i.e. moving a task from one
++        // process to another would not reduce the skew.
++        final Map<String, Integer> statefulActiveByProcess = new HashMap<>();
++        membersByProcess.forEach((process, processMembers) -> statefulActiveByProcess.put(process, processMembers.stream()
++            .mapToInt(m -> result.members().get(m).activeTasks().getOrDefault(SUB_1, Set.of()).size()).sum()));
++        for (final String source : membersByProcess.keySet()) {
++            for (final String destination : membersByProcess.keySet()) {
++                final double sourceCapacity = membersByProcess.get(source).size();
++                final double destinationCapacity = membersByProcess.get(destination).size();
++                final double skew = statefulActiveByProcess.get(source) / sourceCapacity
++                    - statefulActiveByProcess.get(destination) / destinationCapacity;
++                final double proposedSkew = (statefulActiveByProcess.get(source) - 1) / sourceCapacity
++                    - (statefulActiveByProcess.get(destination) + 1) / destinationCapacity;
++                assertFalse(skew > 0 && proposedSkew >= 0 && proposedSkew < skew,
++                    "Moving a task from " + source + " to " + destination + " would improve the balance");
++            }
++        }
++    }
++
++    /**
++     * Asserts that every stateful and listed task is assigned as active exactly once, and that every stateful task has
++     * as many standbys as there are other processes, up to the configured number, none of which is on the process that
++     * owns the task already.
++     */
++    private static void assertValidAssignment(final GroupAssignment result,
++                                              final Map<String, MemberMetadataAndStateImpl> members,
++                                              final int statefulPartitions,
++                                              final int numStandbys) {
++        assertEquals(members.keySet(), result.members().keySet());
++        final Set<String> processes = new HashSet<>();
++        members.values().forEach(m -> processes.add(m.processId()));
++
++        final Map<Integer, List<String>> processesByStatefulTask = new HashMap<>();
++        final Set<Integer> activeStatefulTasks = new HashSet<>();
++        result.members().forEach((memberId, assignment) -> {
++            final String processId = members.get(memberId).processId();
++            for (final int partition : assignment.activeTasks().getOrDefault(SUB_1, Set.of())) {
++                assertTrue(activeStatefulTasks.add(partition), "Task " + partition + " is active twice");
++                processesByStatefulTask.computeIfAbsent(partition, p -> new ArrayList<>()).add(processId);
++            }
++            for (final int partition : assignment.standbyTasks().getOrDefault(SUB_1, Set.of())) {
++                processesByStatefulTask.computeIfAbsent(partition, p -> new ArrayList<>()).add(processId);
++            }
++            assertFalse(assignment.standbyTasks().containsKey(SUB_2), "Stateless tasks must not have standbys");
++        });
++
++        assertEquals(statefulPartitions, activeStatefulTasks.size());
++        final int expectedReplicas = 1 + Math.min(numStandbys, processes.size() - 1);
++        processesByStatefulTask.forEach((partition, owners) -> {
++            assertEquals(expectedReplicas, owners.size(), "Unexpected number of replicas for task " + partition);
++            assertEquals(owners.size(), new HashSet<>(owners).size(), "Task " + partition + " is twice on a process");
++        });
++    }
++
++    /**
++     * Asserts that within each process, the stateful active, active, and total task counts of the members differ by at
++     * most one, and returns the members grouped by process.
++     */
++    private static Map<String, List<String>> assertBalancedWithinProcesses(final GroupAssignment result,
++                                                                          final Map<String, MemberMetadataAndStateImpl> members) {
++        final Map<String, List<String>> membersByProcess = new TreeMap<>();
++        members.forEach((memberId, metadata) ->
++            membersByProcess.computeIfAbsent(metadata.processId(), p -> new ArrayList<>()).add(memberId));
++        for (final List<String> processMembers : membersByProcess.values()) {
++            assertSpreadAtMostOne(processMembers.stream()
++                .map(m -> result.members().get(m).activeTasks().getOrDefault(SUB_1, Set.of()).size()).toList());
++            assertSpreadAtMostOne(processMembers.stream().map(m -> activeCount(result, m)).toList());
++            assertSpreadAtMostOne(processMembers.stream()
++                .map(m -> activeCount(result, m) + count(result.members().get(m).standbyTasks())).toList());
++        }
++        return membersByProcess;
++    }
++
++    private static void assertSpreadAtMostOne(final List<Integer> counts) {
++        assertTrue(Collections.max(counts) - Collections.min(counts) <= 1, "Unbalanced task counts " + counts);
++    }
++
++    private static Set<Integer> randomSubset(final Random random, final int numPartitions) {
++        final Set<Integer> subset = new HashSet<>();
++        for (int partition = 0; partition < numPartitions; partition++) {
++            if (random.nextInt(3) == 0) {
++                subset.add(partition);
++            }
++        }
++        return subset;
++    }
++
++    private static int countAll(final GroupAssignment result, final String subtopology, final boolean active) {
++        final Set<Integer> tasks = new HashSet<>();
++        int total = 0;
++        for (final MemberAssignment assignment : result.members().values()) {
++            final Set<Integer> partitions = (active ? assignment.activeTasks() : assignment.standbyTasks())
++                .getOrDefault(subtopology, Set.of());
++            tasks.addAll(partitions);
++            total += partitions.size();
++        }
++        assertEquals(tasks.size(), total);
++        return total;
++    }
++
++    private static Map<String, Set<Integer>> mergedActive(final GroupAssignment result, final String... memberIds) {
++        final Map<String, Set<Integer>> merged = new HashMap<>();
++        for (final String memberId : memberIds) {
++            result.members().get(memberId).activeTasks().forEach((subtopology, partitions) ->
++                merged.computeIfAbsent(subtopology, s -> new HashSet<>()).addAll(partitions));
++        }
++        return merged;
++    }
++
++    private static int activeCount(final GroupAssignment result, final String memberId) {
++        return count(result.members().get(memberId).activeTasks());
++    }
++
++    private static int count(final Map<String, Set<Integer>> tasks) {
++        return tasks.values().stream().mapToInt(Set::size).sum();
++    }
++
++    private static MemberMetadataAndStateImpl member(final String processId) {
++        return member(processId, Map.of(), Map.of(), Map.of());
++    }
++
++    private static MemberMetadataAndStateImpl member(final String processId,
++                                                     final Map<String, Set<Integer>> activeTasks,
++                                                     final Map<String, Set<Integer>> standbyTasks,
++                                                     final Map<String, Set<Integer>> warmupTasks) {
++        return new MemberMetadataAndStateImpl(
++            Optional.empty(),
++            Optional.empty(),
++            processId,
++            Map.of(),
++            activeTasks,
++            standbyTasks,
++            warmupTasks,
++            Map.of(),
++            Map.of());
++    }
++
++    private static MemberMetadataAndStateImpl memberWithOffsets(final String processId,
++                                                                final Map<String, Map<Integer, Long>> taskOffsets) {
++        return new MemberMetadataAndStateImpl(
++            Optional.empty(),
++            Optional.empty(),
++            processId,
++            Map.of(),
++            Map.of(),
++            Map.of(),
++            Map.of(),
++            taskOffsets,
++            Map.of());
++    }
++
++    private record Topology(Map<String, Integer> partitions, Set<String> stateful) implements TopologyDescriber {
++        @Override
++        public List<String> subtopologies() {
++            return new ArrayList<>(new TreeMap<>(partitions).keySet());
++        }
++
++        @Override
++        public int maxNumInputPartitions(final String subtopologyId) throws NoSuchElementException {
++            final Integer numPartitions = partitions.get(subtopologyId);
++            if (numPartitions == null) {
++                throw new NoSuchElementException(subtopologyId);
++            }
++            return numPartitions;
++        }
++
++        @Override
++        public boolean isStateful(final String subtopologyId) {
++            return stateful.contains(subtopologyId);
++        }
++    }
++}
+diff --git a/jmh-benchmarks/src/main/java/org/apache/kafka/jmh/assignor/StreamsBalancedAssignorBenchmark.java b/jmh-benchmarks/src/main/java/org/apache/kafka/jmh/assignor/StreamsBalancedAssignorBenchmark.java
+new file mode 100644
+index 0000000..d338a72
+--- /dev/null
++++ b/jmh-benchmarks/src/main/java/org/apache/kafka/jmh/assignor/StreamsBalancedAssignorBenchmark.java
+@@ -0,0 +1,215 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one or more
++ * contributor license agreements. See the NOTICE file distributed with
++ * this work for additional information regarding copyright ownership.
++ * The ASF licenses this file to You under the Apache License, Version 2.0
++ * (the "License"); you may not use this file except in compliance with
++ * the License. You may obtain a copy of the License at
++ *
++ *    http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package org.apache.kafka.jmh.assignor;
++
++import org.apache.kafka.coordinator.common.runtime.CoordinatorMetadataImage;
++import org.apache.kafka.coordinator.group.api.streams.assignor.AssignmentConfigs;
++import org.apache.kafka.coordinator.group.api.streams.assignor.GroupAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.GroupSpec;
++import org.apache.kafka.coordinator.group.api.streams.assignor.MemberAssignment;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TaskAssignor;
++import org.apache.kafka.coordinator.group.api.streams.assignor.TopologyDescriber;
++import org.apache.kafka.coordinator.group.streams.StreamsGroupMember;
++import org.apache.kafka.coordinator.group.streams.TopologyMetadata;
++import org.apache.kafka.coordinator.group.streams.assignor.AssignmentConfigsImpl;
++import org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignor;
++import org.apache.kafka.coordinator.group.streams.assignor.GroupSpecImpl;
++import org.apache.kafka.coordinator.group.streams.assignor.MemberMetadataAndStateImpl;
++import org.apache.kafka.coordinator.group.streams.topics.ConfiguredSubtopology;
++
++import org.openjdk.jmh.annotations.Benchmark;
++import org.openjdk.jmh.annotations.BenchmarkMode;
++import org.openjdk.jmh.annotations.Fork;
++import org.openjdk.jmh.annotations.Level;
++import org.openjdk.jmh.annotations.Measurement;
++import org.openjdk.jmh.annotations.Mode;
++import org.openjdk.jmh.annotations.OutputTimeUnit;
++import org.openjdk.jmh.annotations.Param;
++import org.openjdk.jmh.annotations.Scope;
++import org.openjdk.jmh.annotations.Setup;
++import org.openjdk.jmh.annotations.State;
++import org.openjdk.jmh.annotations.Threads;
++import org.openjdk.jmh.annotations.Warmup;
++import org.openjdk.jmh.infra.Blackhole;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.SortedMap;
++import java.util.concurrent.TimeUnit;
++
++/**
++ * Measures the {@link BalancedTaskAssignor}, which runs inside the group coordinator, with the same scenarios as
++ * {@link StreamsStickyAssignorBenchmark}.
++ */
++@State(Scope.Benchmark)
++@Fork(value = 1)
++@Warmup(iterations = 5)
++@Measurement(iterations = 5)
++@BenchmarkMode(Mode.AverageTime)
++@OutputTimeUnit(TimeUnit.MILLISECONDS)
++public class StreamsBalancedAssignorBenchmark {
++
++    /**
++     * The assignment type is decided based on whether all the members are assigned partitions
++     * for the first time (full), or incrementally when a rebalance is triggered.
++     */
++    public enum AssignmentType {
++        FULL, INCREMENTAL
++    }
++
++    /**
++     * Whether the members report offset sums for the state they hold on local disk. NONE is the behaviour of a
++     * group whose clients do not report offsets, OWNED_AND_DORMANT also reports state left behind by earlier
++     * assignments, so several members compete as candidates for the same task.
++     */
++    public enum ReportedOffsets {
++        NONE, OWNED_AND_DORMANT
++    }
++
++    /**
++     * The number of members reporting a task on top of the one owning it, under OWNED_AND_DORMANT.
++     */
++    private static final int DORMANT_REPLICAS = 1;
++
++    @Param({"100", "1000"})
++    private int memberCount;
++
++    @Param({"10", "100"})
++    private int partitionCount;
++
++    @Param({"10", "100"})
++    private int subtopologyCount;
++
++    @Param({"0", "1"})
++    private int standbyReplicas;
++
++    @Param({"1", "50"})
++    private int membersPerProcess;
++
++    @Param({"FULL", "INCREMENTAL"})
++    private AssignmentType assignmentType;
++
++    @Param({"NONE", "OWNED_AND_DORMANT"})
++    private ReportedOffsets reportedOffsets;
++
++    private TaskAssignor taskAssignor;
++
++    private GroupSpec groupSpec;
++
++    private TopologyDescriber topologyDescriber;
++
++    private AssignmentConfigs assignmentConfigs;
++
++    private Map<String, Map<String, Map<Integer, Long>>> taskOffsets;
++
++    @Setup(Level.Trial)
++    public void setup() {
++        List<String> allTopicNames = AssignorBenchmarkUtils.createTopicNames(subtopologyCount);
++
++        SortedMap<String, ConfiguredSubtopology> subtopologyMap = StreamsAssignorBenchmarkUtils.createSubtopologyMap(partitionCount, allTopicNames);
++
++        CoordinatorMetadataImage metadataImage = AssignorBenchmarkUtils.createMetadataImage(allTopicNames, partitionCount);
++
++        topologyDescriber = new TopologyMetadata(metadataImage, subtopologyMap);
++
++        taskAssignor = new BalancedTaskAssignor();
++
++        Map<String, StreamsGroupMember> members = createMembers();
++        this.assignmentConfigs = AssignmentConfigsImpl.DEFAULT.withNumStandbyReplicas(standbyReplicas);
++
++        List<String> memberIds = new ArrayList<>(members.keySet());
++        Collections.sort(memberIds);
++        this.taskOffsets = reportedOffsets == ReportedOffsets.NONE
++            ? Map.of()
++            : StreamsAssignorBenchmarkUtils.createTaskOffsets(memberIds, subtopologyMap, DORMANT_REPLICAS);
++
++        if (assignmentType == AssignmentType.INCREMENTAL) {
++            // The setup assignment is only fixture for the measured one, so it is left offset-free. The offsets
++            // go into the member spec it produces, which is what the measured assignment sees.
++            this.groupSpec = StreamsAssignorBenchmarkUtils.createGroupSpec(members, assignmentConfigs, Map.of());
++            simulateIncrementalRebalance();
++        } else {
++            this.groupSpec = StreamsAssignorBenchmarkUtils.createGroupSpec(members, assignmentConfigs, taskOffsets);
++        }
++    }
++
++    private Map<String, StreamsGroupMember> createMembers() {
++        // In the rebalance case, we will add the last member as a trigger.
++        // This is done to keep the total members count consistent with the input.
++        int numberOfMembers = assignmentType.equals(AssignmentType.INCREMENTAL) ? memberCount - 1 : memberCount;
++
++        return StreamsAssignorBenchmarkUtils.createStreamsMembers(
++            numberOfMembers,
++            membersPerProcess
++        );
++    }
++
++    private void simulateIncrementalRebalance() {
++        GroupAssignment initialAssignment = new BalancedTaskAssignor().assign(groupSpec, topologyDescriber);
++        Map<String, MemberAssignment> members = initialAssignment.members();
++
++        Map<String, MemberMetadataAndStateImpl> updatedMemberSpec = new HashMap<>();
++
++        for (String memberId : groupSpec.memberIds()) {
++            MemberAssignment memberAssignment = members.getOrDefault(
++                memberId,
++                new MemberAssignment(Map.of(), Map.of())
++            );
++
++            updatedMemberSpec.put(memberId, new MemberMetadataAndStateImpl(
++                Optional.empty(),
++                Optional.empty(),
++                groupSpec.memberMetadata(memberId).processId(),
++                Map.of(),
++                memberAssignment.activeTasks(),
++                memberAssignment.standbyTasks(),
++                // Warm-up tasks are not assigned by the assignor; they are decided during reconciliation.
++                Map.of(),
++                taskOffsets.getOrDefault(memberId, Map.of()),
++                Map.of()
++            ));
++        }
++
++        updatedMemberSpec.put("newMember", new MemberMetadataAndStateImpl(
++            Optional.empty(),
++            Optional.empty(),
++            "process-newMember",
++            Map.of(),
++            Map.of(),
++            Map.of(),
++            Map.of(),
++            Map.of(),
++            Map.of()
++        ));
++
++        groupSpec = new GroupSpecImpl(
++            updatedMemberSpec,
++            assignmentConfigs
++        );
++    }
++
++    @Benchmark
++    @Threads(1)
++    @OutputTimeUnit(TimeUnit.MILLISECONDS)
++    public void doAssignment(Blackhole blackhole) {
++        blackhole.consume(taskAssignor.assign(groupSpec, topologyDescriber));
++    }
++}

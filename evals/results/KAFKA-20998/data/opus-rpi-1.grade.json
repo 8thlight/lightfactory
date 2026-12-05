@@ -1,0 +1,141 @@
+{
+  "case": "KAFKA-20998",
+  "workdir": "/Users/kbuchanan/.cache/lightfactory-evals/runs/KAFKA-20998/opus-rpi-1",
+  "own_tests": {
+    "targets": [],
+    "results": {},
+    "error": null
+  },
+  "hidden_tests": {
+    "primary": "ticket",
+    "resolved": false,
+    "suites": {
+      "ticket": {
+        "fail_to_pass": {
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverMembersWhereNumberOfMembersIntegralDivisorOfNumberOfTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesIntegralDivisorOfNumberOfTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesNotIntegralDivisorOfNumberOfTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWithMoreProcessesThanTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverUnevenlyDistributedMembers": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignAsManyStandbysAsCapacityAllows": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignNothingWhenThereAreNoTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignStandbysForStatefulTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldDistributeStatelessTasksToBalanceTotalTaskLoad": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbyToTheProcessThatOwnsTheActiveTask": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbysForStatelessTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldSpreadTasksOfEachSubtopologyOverProcesses": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldThrowWhenThereAreTasksButNoMembers": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.testToStringReturnsName": {
+            "passed": 0,
+            "runs": 3
+          }
+        },
+        "resolved": false
+      },
+      "strict": {
+        "fail_to_pass": {
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBalanceStatefulTasksOverMembersSeparatelyFromStatelessTasks": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBeDeterministicRegardlessOfMemberOrder": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldGiveAJoiningMemberTasksAlthoughTheOthersAreWithinTheirCeiling": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepATaskOnItsMemberWhenItsRoleChangesWithinAProcess": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepStandbyTasksOnTheirCurrentMemberWithinAProcess": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepTasksOnTheirCurrentMemberWithinAProcess": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldMoveTasksOffAnOverloadedMemberWithinAProcess": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotDependOnPreviousAssignmentAcrossProcessesUnlikeStickyAssignor": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldPlaceTasksAcrossProcessesIndependentlyOfWarmupTasksAndReportedOffsets": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldProduceValidAndLevelledAssignmentsForRandomGroupsWithPreviousAssignments": {
+            "passed": 0,
+            "runs": 3
+          }
+        },
+        "resolved": false
+      }
+    },
+    "pass_to_pass": {
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest": {
+        "passed": 0,
+        "runs": 3
+      }
+    },
+    "regressions": [
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest"
+    ],
+    "errors": [
+      "gradle exited 1; see hidden-1.log",
+      "gradle exited 1; see hidden-2.log",
+      "gradle exited 1; see hidden-3.log"
+    ]
+  },
+  "coupled_tests": {
+    "passed": 0,
+    "failed": [],
+    "total": 0,
+    "error": "gradle exited 1; see coupled.log"
+  }
+}

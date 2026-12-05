@@ -1,0 +1,421 @@
+{
+  "case": "KAFKA-20998",
+  "workdir": "/Users/kbuchanan/.cache/lightfactory-evals/runs/KAFKA-20998/opus-oneshot-review-1",
+  "own_tests": {
+    "targets": [
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest"
+    ],
+    "results": {
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConsumerGroupAssignors": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignorsWithReservedBuiltinNameFails": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupMinTaskOffsetIntervalCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignmentRefinerReturnsFreshInstancePerCall": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupNumWarmupReplicasCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignmentRefinerLoadedAndConfigured": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTopologyDescriptionPluginLoadedAndConfigured": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupMaxWarmupReplicasDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConsumerGroupAssignorsOverridingBuiltinName": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testDLQAutoCreateTopicsEnableCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConsumerGroupAssignorsBuiltinByClassName": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignors": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignmentRefinerRejectsClassOfWrongType": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConsumerGroupAssignorFullClassNames": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testShareGroupAssignorFullClassNames": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTopologyDescriptionPluginReceivesAdditionalConfigs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTaskOffsetIntervalDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignorsWithDuplicateNamesFails": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testDLQTopicNamePrefixCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testAppendLingerMs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignorsBuiltinByClassName": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testClampDynamicConfigs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupInitialRebalanceDelayCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConsumerGroupAssignorsWithDuplicateNamesFails": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTopologyDescriptionPluginReturnsFreshInstancePerCall": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupInitialRebalanceDelayDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignmentRefinerRejectsUnknownClassAtStartup": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testInvalidStreamsConfigs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignorFullClassNames": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignmentRefinerDefaultsToNoOp": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testConfigs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testDLQTopicNamePrefixDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTaskOffsetIntervalCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupNumWarmupReplicasDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupAssignorsWithInvalidClassFails": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTopologyDescriptionPluginDefaultIsNull": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupMinTaskOffsetIntervalDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupTopologyDescriptionPluginAcceptsClassObject": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testShareGroupAssignors": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testInvalidConsumerConfigs": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testStreamsGroupMaxWarmupReplicasCustomValue": "passed",
+      "org.apache.kafka.coordinator.group.GroupCoordinatorConfigTest.testDLQAutoCreateTopicsEnableDefaultValue": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbysWithoutEnoughProcesses": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepActiveTasksOnPreviousMemberWithinProcess": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignStatelessTasksToProcessesWithFewestActiveTasks": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignEmptyAssignmentToEveryMemberWithoutTasks": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBeDeterministicRegardlessOfMemberOrder": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbysForStatelessTasks": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldPreferMemberReportingOffsetsForStandbyWithinProcess": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotStarveMemberWhenKeepingTasksOnPreviousOwners": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.testNameAndToString": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBalanceStatefulTasksByProcessCapacity": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotStarveMemberWhenKeepingStandbysOnPreviousOwners": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldPreferPreviousStandbyOrWarmupMemberForStandbyWithinProcess": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldSpreadStatefulTasksRoundRobinOverProcesses": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.\"shouldComputeValidAndBalancedAssignment": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignStandbysToOtherProcesses": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotExceedMemberShareWhenKeepingTasksOnPreviousMember": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBreakTiesBetweenPreviousOwnersRegardlessOfMemberOrder": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldReturnEmptyAssignmentWithoutMembersAndTasks": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldThrowWithoutMembersButWithTasks": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepAssignmentStableAcrossRebalances": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.\"shouldStayBalancedWithArbitraryPreviousOwners": "passed",
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldIgnorePreviousProcessOwnership": "passed"
+    },
+    "error": null
+  },
+  "hidden_tests": {
+    "primary": "ticket",
+    "resolved": true,
+    "suites": {
+      "ticket": {
+        "fail_to_pass": {
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverMembersWhereNumberOfMembersIntegralDivisorOfNumberOfTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesIntegralDivisorOfNumberOfTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWhereNumberOfProcessesNotIntegralDivisorOfNumberOfTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverProcessesWithMoreProcessesThanTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignActiveStatefulTasksEvenlyOverUnevenlyDistributedMembers": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignAsManyStandbysAsCapacityAllows": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignNothingWhenThereAreNoTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldAssignStandbysForStatefulTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldDistributeStatelessTasksToBalanceTotalTaskLoad": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbyToTheProcessThatOwnsTheActiveTask": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignStandbysForStatelessTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldSpreadTasksOfEachSubtopologyOverProcesses": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldThrowWhenThereAreTasksButNoMembers": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.testToStringReturnsName": {
+            "passed": 3,
+            "runs": 3
+          }
+        },
+        "resolved": true
+      },
+      "strict": {
+        "fail_to_pass": {
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBalanceStatefulTasksOverMembersSeparatelyFromStatelessTasks": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldBeDeterministicRegardlessOfMemberOrder": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldGiveAJoiningMemberTasksAlthoughTheOthersAreWithinTheirCeiling": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepATaskOnItsMemberWhenItsRoleChangesWithinAProcess": {
+            "passed": 0,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepStandbyTasksOnTheirCurrentMemberWithinAProcess": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldKeepTasksOnTheirCurrentMemberWithinAProcess": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldMoveTasksOffAnOverloadedMemberWithinAProcess": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotDependOnPreviousAssignmentAcrossProcessesUnlikeStickyAssignor": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldPlaceTasksAcrossProcessesIndependentlyOfWarmupTasksAndReportedOffsets": {
+            "passed": 3,
+            "runs": 3
+          },
+          "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldProduceValidAndLevelledAssignmentsForRandomGroupsWithPreviousAssignments": {
+            "passed": 0,
+            "runs": 3
+          }
+        },
+        "resolved": false
+      }
+    },
+    "pass_to_pass": {
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignActiveAndStandbyTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignAtLeastOneTaskToEachClientIfPossible": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignBasedOnCapacity": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignBasedOnCapacityWhenMultipleClientHaveStandbyTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignEachActiveTaskToOneClientWhenMoreClientsThanTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignMoreTasksToClientWithMoreCapacity": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignMultipleReplicasOfStandbyTask": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignNewTasksToNewClientWhenPreviousTasksAssignedToOldClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignOneActiveTaskToEachProcessWhenTaskCountSameAsProcessCount": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignStandbyTaskToClientWithPreviousWarmupTaskOverLessLoadedClient": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignStandbyTaskToPreviousOwnerBasedOnBelowQuotaCondition": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignStandbyTasksToDifferentClientThanCorrespondingActiveTaskIsAssignedTo": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignStandbyToPreviousStandbyThatDoesNotHoldTheActiveTask": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignStandbysAwayFromProcessHoldingStateOnColdStart": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksEvenlyWithUnequalTopicGroupSizes": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksNotPreviouslyActiveToMultipleNewClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksNotPreviouslyActiveToNewClient": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToClientWithPreviousStandbyTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToClientWithPreviousWarmupTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToMembersReportingTaskOffsetsOnColdStart": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToNewClient": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToNewClientWithoutFlippingAssignmentBetweenExistingAndBouncedClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToNewClientWithoutFlippingAssignmentBetweenExistingClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTasksToProcessesReportingTaskOffsetsOnColdStartWithMultipleMembersPerProcess": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTopicGroupIdEvenlyAcrossClientsWithNoStandByTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldAssignTopicGroupIdEvenlyAcrossClientsWithStandByTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldBalanceActiveAndStandbyTasksAcrossAvailableClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldBalanceBothFlavorsAcrossMembersOfProcessesWithDifferentCapacity": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldBalanceStatefulAndStatelessActiveTasksIndependently": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleEdgeCaseWithMoreStandbyReplicasThanAvailableClients": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleEdgeCaseWithSingleClientAndMultipleStandbyReplicas": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleHighStandbyReplicaCount": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleLargeNumberOfSubtopologiesWithStandbyTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleLargeNumberOfTasksWithStandbyAssignment": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldHandleOddNumberOfClientsWithStandbyTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldKeepActiveTaskStickinessWhenMoreClientThanActiveTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldKeepEachFlavorStickyOnlyWithinItsOwnQuotaWhenScalingUp": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldMigrateActiveTasksToNewProcessWithoutChangingAllAssignments": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldMoveMinimalNumberOfTasksWhenPreviouslyAboveCapacityAndNewClientAdded": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldNotAssignStandbyTaskReplicasWhenNoClientAvailableWithoutHavingTheTaskAssigned": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldNotAssignStandbyTasksToClientWithPreviousStandbyTasksAndCurrentActiveTasks": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldNotLetStatefulAndStatelessQuotasAddUpBeyondTheActiveQuota": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldNotMigrateActiveTaskToOtherProcess": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldNotMoveAnyTasksWhenNewTasksAdded": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldPreferMoreCaughtUpCandidateRegardlessOfPrevStandbyOrPrevWarmupRole": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldRangeAssignTasksWhenScalingUp": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldRangeAssignTasksWhenStartingEmpty": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldRankCurrentOwnersAheadOfReportedTaskOffsetsAndMostCaughtUpFirst": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldReBalanceTasksAcrossAllClientsWhenCapacityAndTaskCountTheSame": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldReBalanceTasksAcrossClientsWhenCapacityLessThanTaskCount": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldReassignTasksWhenNewNodeJoinsWithExistingActiveAndStandbyAssignments": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldRebalanceTasksToClientsBasedOnCapacity": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.shouldReturnItsOwnOutputWhenReassigningWithUnchangedMembers": {
+        "passed": 3,
+        "runs": 3
+      },
+      "org.apache.kafka.coordinator.group.streams.assignor.StickyTaskAssignorTest.testToStringReturnsName": {
+        "passed": 3,
+        "runs": 3
+      }
+    },
+    "regressions": [],
+    "errors": [
+      null,
+      null,
+      null
+    ]
+  },
+  "coupled_tests": {
+    "passed": 0,
+    "failed": [
+      "org.apache.kafka.coordinator.group.streams.assignor.BalancedTaskAssignorTest.shouldNotAssignAnyStandbysWithInsufficientCapacityAndLogTheShortfallOnce"
+    ],
+    "total": 1,
+    "error": null
+  }
+}

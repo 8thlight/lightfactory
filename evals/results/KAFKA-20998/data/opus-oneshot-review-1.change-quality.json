@@ -1,0 +1,93 @@
+{
+  "judge_model": "claude-fable-5-2",
+  "judge_effort": "high",
+  "rubric": "change-quality",
+  "dimensions": {
+    "C1": {
+      "name": "Requirement fit",
+      "median": 5,
+      "spread": 1,
+      "scores": [
+        4,
+        5,
+        5
+      ],
+      "evidence": [
+        "group-coordinator/.../streams/assignor/BalancedTaskAssignor.java:73-84: public class implements TaskAssignor, public no-arg constructor, name() returns \"balanced\". BalancedTaskAssignor.java:142-206: round-robin stateful placement, least-loaded standby placement, stateless by active load, plus the skew loop at :212-237, a direct translation of the classic HA placement. BalancedTaskAssignor.java:58-60: javadoc states warm-ups belong to the refiner and rack-aware standbys are excluded, and no rack code is present. jmh-benchmarks/.../StreamsBalancedAssignorBenchmark.java:67: JMH benchmark added. GroupCoordinatorConfig.java:399-400: registered as a built-in so the name resolves. Gaps: the member-level fan-out (BalancedTaskAssignor.java:~440-460) orders rounds stateful, stateless, standby with three different load measures, which is not the classic order, and reads taskOffsets for stickiness (:~318-323), so it is not strictly the 1:1 translation the ticket asks to start from. Nothing in the diff shows the benchmark-driven refinement the ticket asks for.",
+        "group-coordinator/.../streams/assignor/BalancedTaskAssignor.java:73-84: `public class BalancedTaskAssignor implements TaskAssignor`, public no-arg constructor, `name()` returns \"balanced\", in the requested package. BalancedTaskAssignor.java:135-216: round-robin stateful placement plus skew balancing, least-loaded standby placement, stateless by active load, which translates the classic HA placement steps. BalancedTaskAssignor.java:57-59: javadoc states warm-up tasks belong to the refiner and rack-aware standby is not supported, matching the ticket's exclusions. GroupCoordinatorConfig.java:397-400: registered as a built-in beside sticky, so it is selectable by name. jmh-benchmarks/.../StreamsBalancedAssignorBenchmark.java:1-215: JMH benchmark added on the sticky benchmark's grid. docs/streams/developer-guide/streams-rebalance-protocol.md:64 and docs/streams/upgrade-guide.md:88: docs updated to name `balanced`. Minor deviation from a strict 1:1 translation: BalancedTaskAssignor.java:432-451 spreads tasks over members as stateful, stateless, standby rather than the classic stateful, standby, stateless order, but the ticket allows refinement.",
+        "group-coordinator/.../streams/assignor/BalancedTaskAssignor.java:73-84: public class implements TaskAssignor, public no-arg constructor, name() returns \"balanced\". BalancedTaskAssignor.java:142-205: stateful round-robin plus skew balancing, standbys to least-loaded process without the task, stateless by active load, which mirrors the classic HA placement steps. BalancedTaskAssignor.java:56-58: javadoc states warm-ups are left to the refiner and rack-aware standby is not supported, matching the ticket's exclusions. GroupCoordinatorConfig.java:399-400: registered as a built-in so the gap with classic is closed. jmh-benchmarks/.../StreamsBalancedAssignorBenchmark.java:68: JMH benchmark supplied. docs/streams/upgrade-guide.md:88 and docs/streams/developer-guide/streams-rebalance-protocol.md:64 document the new assignor under the name \"balanced\"."
+      ]
+    },
+    "C2": {
+      "name": "Scope",
+      "median": 5,
+      "spread": 1,
+      "scores": [
+        4,
+        5,
+        5
+      ],
+      "evidence": [
+        "Core hunks trace to the ticket: BalancedTaskAssignor.java (new), BalancedTaskAssignorTest.java (new), StreamsBalancedAssignorBenchmark.java (new). GroupCoordinatorConfig.java:399-400 and GroupCoordinatorConfigTest.java:381-384, 395-411, 484-490 register and test the built-in, which follows the ticket's goal of offering a second built-in. docs/streams/upgrade-guide.md:88 and docs/streams/developer-guide/streams-rebalance-protocol.md:64 update user docs for the new assignor. One side effect goes beyond the ticket: the default of `group.streams.assignors` changes to `sticky,balanced` (upgrade-guide.md:88, GroupCoordinatorConfigTest.java:395), a public broker config default change the ticket does not request. No unrelated refactors or reformatting.",
+        "GroupCoordinatorConfig.java:397-400: a two-line addition to the built-in list, needed to make the assignor a built-in. GroupCoordinatorConfigTest.java:380-395, 482-488: only the assertions affected by the new built-in are changed or added. docs/streams/developer-guide/streams-rebalance-protocol.md:64: the 'High Availability Assignor' limitation bullet is rewritten because the ticket closes that gap. docs/streams/upgrade-guide.md:88: one paragraph extended to describe `balanced` and the new default list. New files are the assignor, its test, and its benchmark. No unrelated refactors, renames or reformatting.",
+        "All hunks relate to the ticket. GroupCoordinatorConfig.java:399-400 appends the assignor to STREAMS_GROUP_BUILTIN_ASSIGNORS, as the existing comment at :395-396 instructs. GroupCoordinatorConfigTest.java:380-490 only adjusts assertions that the registration changes (default list now sticky,balanced; short-name and class-name lookup). docs/streams/developer-guide/streams-rebalance-protocol.md:64 replaces the now-stale 'High Availability Assignor' limitation with the remaining rack-aware gap. docs/streams/upgrade-guide.md:88 extends the existing assignor paragraph. No unrelated refactors, renames or reformatting."
+      ]
+    },
+    "C3": {
+      "name": "Codebase fit",
+      "median": 3,
+      "spread": 0,
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "evidence": [
+        "BalancedTaskAssignor.java:75-89: name constant, logger, name()/toString() mirror StickyTaskAssignor. :92-120 uses the same TopologyDescriber/GroupSpec flow, TaskId, and TaskAssignorException for the no-member case. GroupCoordinatorConfig.java:396-400 follows the in-file comment that new built-ins must be appended. Tests reuse GroupSpecImpl, AssignmentConfigsImpl, and MemberMetadataAndStateImpl. Convention break: StreamsBalancedAssignorBenchmark.java:67-215 is a near line-for-line copy of StreamsStickyAssignorBenchmark (same enums, params, setup, simulateIncrementalRebalance) with only the assignor class swapped, instead of parameterizing the existing benchmark. BalancedTaskAssignor.java:~262-269 re-declares toCompactedTaskIds privately rather than sharing it.",
+        "BalancedTaskAssignor.java:75-90: mirrors StickyTaskAssignor conventions (`BALANCED_ASSIGNOR_NAME` constant, `toString()` returning `name()`, slf4j logger, `toCompactedTaskIds`, the package's `TaskId`). BalancedTaskAssignorTest.java reuses the package fixtures `GroupSpecImpl`, `MemberMetadataAndStateImpl`, `AssignmentConfigsImpl`. GroupCoordinatorConfig.java:395-400 follows the existing comment 'New built-in assignors must be appended'. Convention break: jmh-benchmarks/.../StreamsBalancedAssignorBenchmark.java:58-215 is a near-verbatim copy of StreamsStickyAssignorBenchmark (same `AssignmentType` and `ReportedOffsets` enums, same params, same `createMembers` and `simulateIncrementalRebalance`), where an assignor-type `@Param` on the existing benchmark would have reused it. The javadoc at line 59-60 even says 'with the same scenarios as StreamsStickyAssignorBenchmark'.",
+        "Fits: BalancedTaskAssignor.java:75-89 follows the StickyTaskAssignor shape (name constant, slf4j logger, toString returns name()), reuses the package's TaskId, GroupSpecImpl, AssignmentConfigsImpl and MemberMetadataAndStateImpl, and BalancedTaskAssignorTest.java follows the sibling test style. GroupCoordinatorConfig.java:399-400 follows the append-only built-in convention. Break: jmh-benchmarks/.../StreamsBalancedAssignorBenchmark.java:58-215 is a near line-for-line copy of StreamsStickyAssignorBenchmark (same AssignmentType and ReportedOffsets enums, DORMANT_REPLICAS, setup, createMembers, simulateIncrementalRebalance), with its own javadoc at :58-61 admitting 'the same scenarios as StreamsStickyAssignorBenchmark'. The existing benchmark could have taken an assignor-type @Param, as other assignor benchmarks in that package do, instead of about 200 duplicated lines."
+      ]
+    },
+    "C4": {
+      "name": "Design",
+      "median": 4,
+      "spread": 1,
+      "scores": [
+        3,
+        4,
+        4
+      ],
+      "evidence": [
+        "Process-level steps are small and readable (BalancedTaskAssignor.java:142-206). Avoidable complexity: Process keeps a parallel `assignedTasks` HashSet beside three role collections (:~390-393), and the balance loop must update both by hand (:228-231, `sourceIterator.remove(); source.assignedTasks.remove(task); destinationTasks.add(task); destination.assignedTasks.add(task);`), which leaks an invariant outside the class. The member fan-out is driven by BiFunction/ToIntFunction/BiConsumer parameters (:~478-481) with three different load functions and a `freeUpperSlots` calculation (:~512-522) whose precondition ('loads must already differ by at most one') is only stated in javadoc. PreviousOwners carries three maps and a ranking rule (:~292-360) for what is a tie-break. The duplicated benchmark class adds a second 215-line file to maintain in lockstep with the sticky one.",
+        "BalancedTaskAssignor.java:93-133: `assign` reads as a clear four-step pipeline with small static helpers per step. BalancedTaskAssignor.java:458-491: one generic `distribute` with a level and free-upper-slots rule serves all three rounds, and its javadoc explains the invariant. Avoidable complexity: BalancedTaskAssignor.java:377-383 keeps a parallel `assignedTasks` set beside the three role sets, and `balanceTasksOverProcesses` at lines 233-237 updates both by hand (`sourceIterator.remove(); source.assignedTasks.remove(task); destinationTasks.add(task); destination.assignedTasks.add(task)`) instead of going through a `Process` move method, so the invariant leaks out of the class. BalancedTaskAssignor.java:432-451 passes four functional parameters (`BiFunction`, `ToIntFunction`, `BiConsumer`) plus a `Member.statefulActiveTaskCount` side counter, which adds some indirection. The `PreviousOwners` record with three owner maps and ranking rules (lines 296-365) is more machinery than a single per-process owner map, though it is documented.",
+        "Clear step decomposition in assign(), BalancedTaskAssignor.java:92-140, with one static method per phase and a javadoc that maps each step. Avoidable complexity: Process keeps a redundant assignedTasks HashSet (~:390) beside the three per-role sets, and balanceTasksOverProcesses reaches into it directly (:227-230: source.assignedTasks.remove / destination.assignedTasks.add) rather than going through Process methods, so the invariant is maintained in two places. PreviousOwners (~:298-380) tracks three owner sources (active, standby plus warm-up, and taskOffsets-reported) with a ranking in anyOwnerOn, more than member-level stickiness needs. distribute() (~:470-505) takes a BiFunction, ToIntFunction and BiConsumer plus freeUpperSlots bookkeeping. It is documented and followable but dense. Overall readable and extendable, with some extra machinery."
+      ]
+    },
+    "C5": {
+      "name": "Merge readiness",
+      "median": 3,
+      "spread": 0,
+      "scores": [
+        3,
+        3,
+        3
+      ],
+      "evidence": [
+        "Likely review comments: (1) merge StreamsBalancedAssignorBenchmark.java into the existing sticky benchmark with an assignor param rather than copying it. (2) BalancedTaskAssignor.java:181-187 logs a WARN per task on every assignment when processes are fewer than replicas, noisy on a broker, should be aggregated. (3) encapsulate the `assignedTasks` bookkeeping (:228-231) behind Process methods. (4) confirm the default change to `sticky,balanced` (upgrade-guide.md:88) is wanted in this ticket. (5) justify or simplify the member-level round order and the use of taskOffsets. (6) BalancedTaskAssignor.java:78-79 empty explicit constructor is redundant. Tests are broad (BalancedTaskAssignorTest.java: determinism, stability, parameterized balance checks, starvation cases) and docs are updated, so no rewrite is needed.",
+        "A reviewer would likely ask for: (1) folding StreamsBalancedAssignorBenchmark.java into the existing sticky benchmark through a parameter rather than a 215-line copy; (2) BalancedTaskAssignor.java:183-189 logs one WARN per task short of standbys on every assignment, inside the group coordinator, which is noisy for a group with fewer processes than replicas; (3) encapsulating the dual bookkeeping at BalancedTaskAssignor.java:233-237. Otherwise the change is well documented and well tested: BalancedTaskAssignorTest.java covers determinism (lines 277-318), stability across rebalances (320-337), starvation cases (339-378) and parameterized validity and balance checks (380-470), and the config tests and docs are updated. These are ordinary review comments, not a rewrite.",
+        "Ordinary review comments expected. (1) BalancedTaskAssignor.java:181-187 emits one log.warn per stateful task short of replicas on every assignment. Inside the group coordinator, a single-process group with thousands of tasks floods the broker log, so a reviewer would ask for aggregation or a lower level. (2) StreamsBalancedAssignorBenchmark.java is a duplicated file that should be folded into the existing benchmark as a parameter. (3) GroupCoordinatorConfig.java:399-400 changes the default value of group.streams.assignors to sticky,balanced, which a maintainer would likely want confirmed. (4) Minor encapsulation cleanup at BalancedTaskAssignor.java:227-230. Tests are thorough (BalancedTaskAssignorTest.java: determinism, stability across rebalances, starvation cases, parameterized balance checks) and docs are updated, so no structural rework is needed."
+      ]
+    }
+  },
+  "mean": 4,
+  "flags": [],
+  "valid_runs": 3,
+  "invalid_runs": [],
+  "cost_usd": 2.7858,
+  "tokens": {
+    "input_tokens": 6,
+    "output_tokens": 15485,
+    "cache_creation_input_tokens": 134470,
+    "cache_read_input_tokens": 73913
+  }
+}
