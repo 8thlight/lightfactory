@@ -22,10 +22,10 @@ The plan lives in the Claude Code session plan file during planning. Execution a
 
 ## Acceptance Criteria
 
-- [ ] Criterion 1 (testable outcome)
-- [ ] Criterion 2 (testable outcome)
-- [ ] Criterion 3 (testable outcome)
-- [ ] {Each Risks & Mitigations row with in-repo evidence, as a testable outcome}
+- [ ] Criterion 1 (testable outcome) `[test]`
+- [ ] Criterion 2 (testable outcome) `[test]`
+- [ ] Criterion 3 (outcome only a real host, account or production run can show) `[deploy: {user task id}]`
+- [ ] {Each Risks & Mitigations row with in-repo evidence, as a testable outcome} `[test]`
 
 ## Files to Create
 
@@ -300,7 +300,7 @@ Before implementing, verify:
 - [ ] Commit policy chosen
 - [ ] RED Gate Profiles recorded per test phase
 - [ ] Test specs are behavioral descriptions (not tool-specific code)
-- [ ] Acceptance criteria are testable
+- [ ] Acceptance criteria are testable, each tagged `[test]` or `[deploy: {user task id}]`, and every `[deploy]` task is planned ([rollout-and-reuse.md](rollout-and-reuse.md#deployed-checks-and-user-run-steps))
 - [ ] Rollout Phases and Risks & Mitigations present; every mitigation tagged with its phase group (`P{N}-{Name}`); each with in-repo evidence is an acceptance criterion and in that phase's test spec or Acceptance gate
 - [ ] Phases that mirror a reuse candidate call or refactor it, or Constraints → Reuse says why not
 - [ ] Constraints documented

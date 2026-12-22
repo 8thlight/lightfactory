@@ -137,7 +137,7 @@ phase shape is in [template.md](references/template.md):
   testid. The agreed contract testids go into the Implement context (Interface contract)
   of the phase that builds them.
 
-For content or configuration projects with no application code, use flat `[no-test]` phases ordered by dependency. The TDD phase ordering above applies to application code projects.
+For content or configuration projects with no application code, use flat `[no-test]` phases ordered by dependency. The TDD phase ordering above applies to application code projects. Criteria only a deployed run can prove, and steps the user runs against an outside service, follow [rollout-and-reuse.md](references/rollout-and-reuse.md#deployed-checks-and-user-run-steps).
 
 ### 4. Present Plan for Review
 
