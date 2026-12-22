@@ -184,8 +184,9 @@ After each task completes, report status using the tracker list command:
 
 After all tasks in the epic are done:
 1. Run the project's full test suite one final time, and each journey through its spec command (which builds first when needed)
-2. **Plan check.** Dispatch `praxis:technical-project-manager` with `mode: review`, passing the plan path, the epic's acceptance criteria, the run's diff (`git diff {run base} -- {files_modified}`, plus `{files_created}` read in full; run base as in workflow-detail.md, Slice Review) and the known issues. It checks every phase's mitigations and every acceptance criterion, including `no-test` phases, which get no slice review. If its merge path is Block or an acceptance criterion is not met, **STOP**: show the user its `## Decision` and ask how to proceed. Otherwise, log each follow-up that isn't already a known issue as `[CARRIED]`.
-3. Report the agent execution summary (tasks closed, remediations, known issues)
+2. **Plan check.** Dispatch `praxis:technical-project-manager` with `mode: review`, passing the plan path, the epic's acceptance criteria, the run's diff (`git diff {run base} -- {files_modified}`, plus `{files_created}` read in full; run base as in workflow-detail.md, Slice Review) and the known issues. It checks every phase's mitigations and every acceptance criterion, including `no-test` phases, which get no slice review. Pass `[deploy]` criteria as pending: no diff can prove them, so they never count as not met. If its merge path is Block or an acceptance criterion is not met, **STOP**: show the user its `## Decision` and ask how to proceed. Otherwise, log each follow-up that isn't already a known issue as `[CARRIED]`.
+3. **Deployed checks.** A criterion tagged `[deploy: {task}]`, or one only a real host, account or production run can prove, is pending until that run passes. Don't close the epic while one is pending: make it depend on each named user task (create any that is missing; without tracker dependencies, record them in the epic context) and list the pending criteria in the Outcome
+4. Report the agent execution summary (tasks closed, remediations, known issues, pending deployed checks)
 
 Check plannotator availability: `Bash: plannotator --help`
 
@@ -203,7 +204,7 @@ After final verification passes, write a single session artifact to `.light/sess
 - **Research Summary** — Key findings from the plan's inline research section (or "No research phase" if skipped)
 - **Plan Summary** — Phases, acceptance criteria, architectural decisions
 - **Execution Log** — Agent dispatches, gate results, remediations (from `.light/sessions/YYYY-MM-DD-{topic}-execution.md`)
-- **Outcome** — Final test suite result, acceptance criteria status, the plan check's merge path, and the known issues (`[CARRIED]` entries)
+- **Outcome** — Final test suite result, acceptance criteria status (pending `[deploy]` criteria with the user tasks that prove them), the plan check's merge path, and the known issues (`[CARRIED]` entries)
 - **RED evidence** (last) — one line per RED gate PASS (not repair N/A lines): `{task} | {decisive error line} | {test/spec file:line}`, ready to paste into the PR description. Plans, task graphs and execution logs stay out of the code repo (they live in `.light/` and the tracker); only this distilled block goes into the PR
 
 Use kebab-case for the topic slug (e.g., `2026-03-07-add-discount-codes.md`).
@@ -224,7 +225,8 @@ Build the manifest from data collected during orchestration:
 Use `AskUserQuestion` to present:
 
 ```
-Implementation complete. All {N} tasks done, tests passing.
+Code complete. All {N} tasks done, tests passing.
+{When P > 0: P acceptance criteria wait on a deployed check ({user task ids}). The epic stays open until they pass.}
 Session artifact: .light/sessions/YYYY-MM-DD-{topic}.md
 
 What would you like to do?
